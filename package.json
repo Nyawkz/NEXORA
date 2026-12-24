@@ -1,0 +1,9 @@
+{
+  "name": "nexora-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NEXORA official website",
+  "scripts": {
+    "build": "node scripts/verify.mjs"
+  }
+}
