@@ -138,13 +138,42 @@ accountGithub?.addEventListener("click", async () => {
     accountGithub.disabled = false;
   }
 });
+function clearGitHubConnectIntent() {
+  sessionStorage.removeItem("nexora-github-link-started");
+  const url = new URL(window.location.href);
+  url.searchParams.delete("connect");
+  history.replaceState({}, "", url.pathname + url.search + url.hash);
+}
+async function maybeStartGitHubConnect(user) {
+  if (!user || new URLSearchParams(window.location.search).get("connect") !== "github") return;
+  if (githubIdentity(user)) {
+    if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub уже привязан к этому аккаунту NEXORA.");
+    clearGitHubConnectIntent();
+    return;
+  }
+  if (sessionStorage.getItem("nexora-github-link-started") === "1") return;
+  sessionStorage.setItem("nexora-github-link-started", "1");
+  try {
+    if (accountGithubStatus) accountGithubStatus.textContent = t("Подключаем GitHub к текущему аккаунту…");
+    const provider = new GithubAuthProvider();
+    provider.addScope("read:user");
+    provider.addScope("user:email");
+    await linkWithRedirect(user, provider);
+  } catch (error) {
+    console.error("NEXORA automatic GitHub linking failed:", error);
+    clearGitHubConnectIntent();
+    if (accountGithubStatus) accountGithubStatus.textContent = firebaseError(error);
+  }
+}
 getRedirectResult(auth).then(result => {
   if (result?.user) {
     if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub успешно привязан к аккаунту NEXORA.");
     renderAccountGithub(result.user);
+    clearGitHubConnectIntent();
   }
 }).catch(error => {
   console.error("NEXORA GitHub redirect result failed:", error);
+  clearGitHubConnectIntent();
   if (accountGithubStatus) accountGithubStatus.textContent = firebaseError(error);
 });
 function say(text, kind = "") {
@@ -261,6 +290,7 @@ onAuthStateChanged(auth, user => {
     formPanel.hidden = true;
     userPanel.classList.add("is-visible");
     renderAccountGithub(user);
+    maybeStartGitHubConnect(user);
     document.querySelector("#user-email").textContent = user.email || t("Аккаунт NEXORA");
     document.querySelector("#user-avatar").textContent = (user.email || "N").slice(0,1).toUpperCase();
     syncDesktopSession(user, true);
