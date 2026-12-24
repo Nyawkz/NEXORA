@@ -3,7 +3,7 @@ import {
   getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged,
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
   GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut,
-  updateProfile
+  EmailAuthProvider, linkWithCredential, updatePassword
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 const firebaseConfig = {
@@ -129,5 +129,41 @@ onAuthStateChanged(auth, user => {
     formPanel.hidden = false;
     userPanel.classList.remove("is-visible");
     renderMode();
+  }
+});
+
+const setWindowsPassword = document.querySelector("#set-windows-password");
+setWindowsPassword.addEventListener("click", async () => {
+  const user = auth.currentUser;
+  const passwordInput = document.querySelector("#windows-password");
+  const passwordMessage = document.querySelector("#password-message");
+  const value = passwordInput.value;
+  passwordMessage.className = "account-message";
+  if (!user || !user.email) {
+    passwordMessage.textContent = "Сначала войди в аккаунт.";
+    return;
+  }
+  if (value.length < 6) {
+    passwordMessage.textContent = "Пароль должен содержать минимум 6 символов.";
+    passwordMessage.classList.add("error");
+    return;
+  }
+  setWindowsPassword.disabled = true;
+  try {
+    const hasPassword = user.providerData.some(provider => provider.providerId === "password");
+    if (hasPassword) {
+      await updatePassword(user, value);
+    } else {
+      const credential = EmailAuthProvider.credential(user.email, value);
+      await linkWithCredential(user, credential);
+    }
+    passwordInput.value = "";
+    passwordMessage.textContent = "Готово! Теперь можно входить в Windows с этой почтой и паролем.";
+    passwordMessage.classList.add("success");
+  } catch (error) {
+    passwordMessage.textContent = firebaseError(error);
+    passwordMessage.classList.add("error");
+  } finally {
+    setWindowsPassword.disabled = false;
   }
 });
