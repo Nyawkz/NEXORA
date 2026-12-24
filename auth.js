@@ -1,21 +1,10 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import {
-  getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, onIdTokenChanged,
+  onAuthStateChanged, onIdTokenChanged,
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut,
-  EmailAuthProvider, linkWithCredential, updatePassword
+  GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-
-const firebaseConfig = {
-  "apiKey": "AIzaSyCoe3EkTUE6dEqNnLVxiNLYPS_P-h28cl8",
-  "authDomain": "nexora-15a7f.firebaseapp.com",
-  "projectId": "nexora-15a7f",
-  "appId": "1:125049170947:web:93de0d54bf665227fc3236",
-  "messagingSenderId": "125049170947",
-  "storageBucket": "nexora-15a7f.firebasestorage.app"
-};
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+import { auth } from "./firebase-client.js";
+const t = value => window.NexoraI18n?.t(value) ?? value;
 const formPanel = document.querySelector("#auth-form-panel");
 const userPanel = document.querySelector("#user-panel");
 const form = document.querySelector("#email-form");
@@ -39,8 +28,6 @@ let lastPushedSessionId = "";
 let desktopBlocked = false;
 const DESKTOP_BRIDGE = "http://127.0.0.1:43821";
 const desktopStatus = document.querySelector("#desktop-sync-status");
-
-await setPersistence(auth, browserLocalPersistence);
 
 
 function setDesktopStatus(text, kind = "") {
@@ -73,13 +60,13 @@ async function syncDesktopSession(user, force = false) {
   const refreshToken = user.stsTokenManager?.refreshToken
     || user._delegate?.stsTokenManager?.refreshToken;
   if (!refreshToken) {
-    setDesktopStatus("Не удалось получить токен синхронизации. Обнови страницу.", "error");
+    setDesktopStatus(t("Не удалось получить токен синхронизации. Обнови страницу."), "error");
     return;
   }
   if (!force && refreshToken === lastPushedRefreshToken && sessionId === lastPushedSessionId) return;
 
   try {
-    setDesktopStatus("Подключаем приложение NEXORA для Windows…");
+    setDesktopStatus(t("Подключаем приложение NEXORA для Windows…"));
     const challenge = await desktopChallenge();
     const response = await fetch(`${DESKTOP_BRIDGE}/auth`, {
       method: "POST",
@@ -94,15 +81,15 @@ async function syncDesktopSession(user, force = false) {
     });
     if (response.status === 409) {
       desktopBlocked = true;
-      setDesktopStatus("Синхронизация отключена в приложении. Выйди из аккаунта на сайте и войди снова.", "error");
+      setDesktopStatus(t("Синхронизация отключена в приложении. Выйди из аккаунта на сайте и войди снова."), "error");
       return;
     }
     if (!response.ok) throw new Error("Приложение отклонило передачу сессии.");
     lastPushedRefreshToken = refreshToken;
     lastPushedSessionId = sessionId;
-    setDesktopStatus("Аккаунт автоматически синхронизирован с NEXORA для Windows.", "success");
+    setDesktopStatus(t("Аккаунт автоматически синхронизирован с NEXORA для Windows."), "success");
   } catch {
-    setDesktopStatus("Открой NEXORA на этом компьютере — аккаунт подключится автоматически.");
+    setDesktopStatus(t("Открой NEXORA на этом компьютере — аккаунт подключится автоматически."));
   }
 }
 async function signOutDesktopSession() {
@@ -132,29 +119,29 @@ function setBusy(value) {
   google.disabled = value;
   switchMode.disabled = value;
   reset.disabled = value;
-  submit.textContent = value ? "Подожди…" : (isRegister ? "Создать аккаунт" : "Войти в NEXORA");
+  submit.textContent = value ? t("Подожди…") : (isRegister ? t("Создать аккаунт") : t("Войти в NEXORA"));
 }
 function firebaseError(error) {
   const codes = {
-    "auth/email-already-in-use":"Аккаунт с такой почтой уже существует.",
-    "auth/invalid-email":"Проверь адрес электронной почты.",
-    "auth/weak-password":"Пароль должен содержать минимум 6 символов.",
-    "auth/invalid-credential":"Неверная почта или пароль.",
-    "auth/user-disabled":"Этот аккаунт отключён.",
-    "auth/too-many-requests":"Слишком много попыток. Попробуй позже.",
-    "auth/popup-closed-by-user":"Окно входа было закрыто.",
-    "auth/popup-blocked":"Браузер заблокировал окно входа.",
-    "auth/network-request-failed":"Проблема с сетью. Проверь подключение."
+    "auth/email-already-in-use":t("Аккаунт с такой почтой уже существует."),
+    "auth/invalid-email":t("Проверь адрес электронной почты."),
+    "auth/weak-password":t("Пароль должен содержать минимум 6 символов."),
+    "auth/invalid-credential":t("Неверная почта или пароль."),
+    "auth/user-disabled":t("Этот аккаунт отключён."),
+    "auth/too-many-requests":t("Слишком много попыток. Попробуй позже."),
+    "auth/popup-closed-by-user":t("Окно входа было закрыто."),
+    "auth/popup-blocked":t("Браузер заблокировал окно входа."),
+    "auth/network-request-failed":t("Проблема с сетью. Проверь подключение.")
   };
-  return codes[error.code] || "Не удалось выполнить действие. " + (error.message || "");
+  return codes[error.code] || t("Не удалось выполнить действие. ") + (error.message || "");
 }
 function renderMode() {
-  title.textContent = isRegister ? "Создать аккаунт" : "С возвращением";
-  description.textContent = isRegister ? "Создай единый аккаунт для сайта и приложения NEXORA." : "Войди, чтобы продолжить работу с NEXORA.";
-  submit.textContent = isRegister ? "Создать аккаунт" : "Войти в NEXORA";
+  title.textContent = isRegister ? t("Создать аккаунт") : t("С возвращением");
+  description.textContent = isRegister ? t("Создай единый аккаунт для сайта и приложения NEXORA.") : t("Войди, чтобы продолжить работу с NEXORA.");
+  submit.textContent = isRegister ? t("Создать аккаунт") : t("Войти в NEXORA");
   password.autocomplete = isRegister ? "new-password" : "current-password";
-  switchCopy.textContent = isRegister ? "Уже есть аккаунт?" : "Нет аккаунта?";
-  switchMode.textContent = isRegister ? "Войти" : "Создать аккаунт";
+  switchCopy.textContent = isRegister ? t("Уже есть аккаунт?") : t("Нет аккаунта?");
+  switchMode.textContent = isRegister ? t("Войти") : t("Создать аккаунт");
   reset.hidden = isRegister;
 }
 switchMode.addEventListener("click", () => {
@@ -194,16 +181,16 @@ google.addEventListener("click", async () => {
 });
 reset.addEventListener("click", async () => {
   const address = email.value.trim();
-  if (!address) return say("Сначала введи адрес электронной почты.", "error");
+  if (!address) return say(t("Сначала введи адрес электронной почты."), "error");
   try {
     await sendPasswordResetEmail(auth, address);
-    say("Ссылка для сброса пароля отправлена на почту.", "success");
+    say(t("Ссылка для сброса пароля отправлена на почту."), "success");
   } catch (error) {
     say(firebaseError(error), "error");
   }
 });
 logout.addEventListener("click", async () => {
-  try { await signOut(auth); say("Ты вышел из аккаунта."); }
+  try { await signOut(auth); say(t("Ты вышел из аккаунта.")); }
   catch (error) { say(firebaseError(error), "error"); }
 });
 onAuthStateChanged(auth, user => {
@@ -213,7 +200,7 @@ onAuthStateChanged(auth, user => {
     desktopBlocked = false;
     formPanel.hidden = true;
     userPanel.classList.add("is-visible");
-    document.querySelector("#user-email").textContent = user.email || "Аккаунт NEXORA";
+    document.querySelector("#user-email").textContent = user.email || t("Аккаунт NEXORA");
     document.querySelector("#user-avatar").textContent = (user.email || "N").slice(0,1).toUpperCase();
     syncDesktopSession(user, true);
   } else {
@@ -247,7 +234,7 @@ setWindowsPassword.addEventListener("click", async () => {
     return;
   }
   if (value.length < 6) {
-    passwordMessage.textContent = "Пароль должен содержать минимум 6 символов.";
+    passwordMessage.textContent = t("Пароль должен содержать минимум 6 символов.");
     passwordMessage.classList.add("error");
     return;
   }
