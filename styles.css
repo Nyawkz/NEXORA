@@ -213,3 +213,14 @@ body.is-rtl .account-form label{text-align:right}
  .site-header .route-nav{gap:clamp(7px,2vw,12px);font-size:7px}
 }
 @media(max-width:360px){.site-header .route-nav{gap:5px;font-size:6px}.workspace-main{width:calc(100% - 24px)}}
+
+.github-app-actions{display:grid;gap:8px;margin-top:18px}
+.github-app-actions .account-button{width:auto;justify-self:start;min-width:190px}
+.github-app-actions p{margin:0}
+.github-repositories{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:15px}
+.github-repository-card{display:grid;gap:8px;padding:17px;border:1px solid var(--line);border-radius:11px;background:#151120;min-width:0}
+.github-repository-card strong{font-size:12px;overflow-wrap:anywhere}
+.github-repository-card small{font:9px "DM Mono",monospace;color:#a98aff}
+.github-repository-card p{margin:0;color:#9188a5;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.github-repository-card a{color:#c5afff;font-size:10px}
+@media(max-width:760px){.github-app-actions .account-button{width:100%}}
