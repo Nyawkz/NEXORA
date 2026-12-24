@@ -5,7 +5,7 @@ const required = [
   "index.html", "about/index.html", "download/index.html", "library/index.html", "developers/index.html",
   "styles.css", "app.js", "manifest.json", "sw.js", ".nojekyll",
   "assets/nexora-mark.svg", "assets/nexora-app-icon.svg", "assets/github-mark.svg", "package-lock.json",
-  "firebase-client.js", "site-i18n.js", "site-session.js", "library.js", "developers.js", "github-api-config.js", "firestore.rules", "FIREBASE_GITHUB_SETUP.md", "workers/github-app/src/index.js", "workers/github-app/schema.sql", "workers/github-app/wrangler.toml", "workers/github-app/README.md", "developers/add/index.html", "creator.js", "game/index.html", "game.js"
+  "firebase-client.js", "site-i18n.js", "site-session.js", "library.js", "developers.js", "github-api-config.js", "firestore.rules", "FIREBASE_GITHUB_SETUP.md", "workers/github-app/src/index.js", "workers/github-app/schema.sql", "workers/github-app/migrations/0002_developer_games.sql", "workers/github-app/wrangler.toml", "workers/github-app/README.md", "developers/add/index.html", "creator.js", "game/index.html", "game.js"
 ];
 for (const file of required) await access(file);
 
@@ -102,7 +102,7 @@ if (!developersSource.includes("linkWithPopup") || !developersSource.includes("G
 if (!firestoreRules.includes('request.auth.uid == userId') || !firestoreRules.includes('allow create, update, delete: if false')) {
   throw new Error("Firestore ownership rules must restrict reads to the owner and prevent client-side grants.");
 }
-if (!workerSource.includes("securetoken@system.gserviceaccount.com") || !workerSource.includes("/github/install") || !workerSource.includes("/github/repos") || !workerSource.includes("/github/repo-files") || !workerSource.includes("developer_games") || !workerSource.includes("GITHUB_APP_PRIVATE_KEY")) throw new Error("Missing secure GitHub App bridge endpoints or Firebase token verification.");
+if (!workerSource.includes("securetoken@system.gserviceaccount.com") || !workerSource.includes("/github/install") || !workerSource.includes("/github/repos") || !workerSource.includes("/github/repo-files") || !workerSource.includes("/github/repo-asset") || !workerSource.includes("developer_games") || !workerSource.includes("GITHUB_APP_PRIVATE_KEY")) throw new Error("Missing secure GitHub App bridge endpoints or Firebase token verification.");
 console.log("NEXORA library, developer hub, GitHub OAuth and GitHub App bridge validation passed.");
 
 for (const file of ["auth.js", "firebase-client.js", "site-session.js", "library.js", "developers.js", "github-api-config.js", "workers/github-app/src/index.js", "site-i18n.js", "creator.js", "game.js"]) {
