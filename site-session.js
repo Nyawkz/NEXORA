@@ -10,9 +10,10 @@ let activeUser = null;
 function renderSession() {
   const user = activeUser;
   if (chip) {
-    chip.hidden = !user;
-    chip.textContent = user ? `● ${user.email || t("Аккаунт NEXORA")}` : "";
-    chip.title = user ? t("Единый аккаунт активен") : "";
+    chip.hidden = false;
+    chip.textContent = user ? `● ${user.email || t("Аккаунт NEXORA")}` : `○ ${t("Гость")}`;
+    chip.title = user ? t("Единый аккаунт активен") : t("Гостевой режим");
+    chip.classList.toggle("is-guest", !user);
   }
 
   for (const link of accountLinks) {
