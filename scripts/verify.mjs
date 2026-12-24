@@ -27,3 +27,13 @@ if (!app.includes('navigator.serviceWorker.register(new URL("./sw.js", APP_SCRIP
 const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
 if (manifest.start_url !== "./" || manifest.scope !== "./") throw new Error("PWA paths must be relative for GitHub Pages.");
 console.log("NEXORA website validation passed.");
+
+const account = await readFile("account/index.html", "utf8");
+const authSource = await readFile("auth.js", "utf8");
+for (const marker of ['href="../account/"', 'id="email-form"', 'id="google-button"', 'type="module"']) {
+  if (!account.includes(marker)) throw new Error(`Missing account page element: ${marker}`);
+}
+for (const marker of ['createUserWithEmailAndPassword', 'signInWithEmailAndPassword', 'signInWithPopup', 'sendPasswordResetEmail']) {
+  if (!authSource.includes(marker)) throw new Error(`Missing Firebase auth feature: ${marker}`);
+}
+console.log("NEXORA Firebase account validation passed.");
