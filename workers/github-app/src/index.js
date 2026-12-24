@@ -24,7 +24,7 @@ export default {
       if (url.pathname === "/games" && request.method === "GET") return await listDeveloperGames(request, env);
       if (url.pathname === "/games" && request.method === "POST") return await createDeveloperGame(request, env);
       const gameMatch = url.pathname.match(/^\\/games\\/([a-f0-9-]{36})(?:\\/(archive))?$/i);
-      if (gameMatch && request.method === "GET") return gameMatch[2] ? await downloadGameArchive(request, gameMatch[1], env) : await getDeveloperGame(request, gameMatch[1], env);
+      if (gameMatch && request.method === "GET") { if (url.searchParams.has("asset")) return await getGameAsset(request, gameMatch[1], url, env); return gameMatch[2] ? await downloadGameArchive(request, gameMatch[1], env) : await getDeveloperGame(request, gameMatch[1], env); }
       return json({ error: "Not found" }, 404);
     } catch (error) {
       if (error instanceof Response) return new Response(error.body, { status: error.status, headers: { ...corsHeaders, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
@@ -303,4 +303,27 @@ async function downloadGameArchive(request, id, env) {
     ...corsHeaders, "Content-Type": "application/zip", "Content-Disposition": "attachment; filename=\"" + safeName + ".zip\"",
     "Cache-Control": "no-store"
   } });
+}
+
+async function getGameAsset(request, id, url, env) {
+  const { user, token } = await installationContext(request, env);
+  if (!token) return json({ error: "GitHub App is not installed" }, 409);
+  const row = await env.DB.prepare(
+    "SELECT repo_full_name, branch, cover_portrait, cover_landscape, screenshots_json FROM developer_games WHERE id = ? AND firebase_uid = ?"
+  ).bind(id, user.uid).first();
+  if (!row) return json({ error: "Game not found" }, 404);
+  const kind = url.searchParams.get("asset");
+  let path = "";
+  if (kind === "portrait") path = row.cover_portrait;
+  else if (kind === "landscape") path = row.cover_landscape;
+  else if (kind && /^screenshot-[0-7]$/.test(kind)) path = safeJsonArray(row.screenshots_json)[Number(kind.slice(11))] || "";
+  if (!path) return json({ error: "Asset not found" }, 404);
+  const response = await fetch("https://api.github.com/repos/" + row.repo_full_name + "/contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(row.branch), {
+    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github.raw",
+      "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "NEXORA-GitHub-Bridge" }
+  });
+  if (!response.ok) return json({ error: "Could not load game artwork" }, 502);
+  const contentType = response.headers.get("Content-Type") || "application/octet-stream";
+  if (!/^image\/(png|jpeg|webp|avif)/i.test(contentType)) return json({ error: "Invalid image type" }, 415);
+  return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": contentType, "Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff" } });
 }
