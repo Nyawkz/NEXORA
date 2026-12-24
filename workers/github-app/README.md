@@ -42,7 +42,7 @@ Open `https://YOUR-WORKER-URL/health`. It should return JSON with `ok: true`. Th
 Create a GitHub App at https://github.com/settings/apps/new with:
 
 - Name: NEXORA
-- Homepage URL: https://nyawkz.github.io/nexora-web/
+- Homepage URL: https://nyawkz.github.io/NEXORA/
 - Setup URL: `https://YOUR-WORKER-URL/github/callback`
 - Webhook: disabled for the initial version
 - Installation: any account
