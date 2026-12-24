@@ -21,6 +21,7 @@ export default {
       if (url.pathname === "/github/callback" && request.method === "GET") return await finishInstallation(url, env);
       if (url.pathname === "/github/repos" && request.method === "GET") return await listRepositories(request, env);
       if (url.pathname === "/github/repo-files" && request.method === "GET") return await listRepositoryFiles(request, url, env);
+      if (url.pathname === "/github/repo-asset" && request.method === "GET") return await getRepositoryAsset(request, url, env);
       if (url.pathname === "/games" && request.method === "GET") return await listDeveloperGames(request, env);
       if (url.pathname === "/games" && request.method === "POST") return await createDeveloperGame(request, env);
       const gameMatch = url.pathname.match(/^\/games\/([a-f0-9-]{36})(?:\/(archive|asset))?$/i);
@@ -326,4 +327,26 @@ async function getGameAsset(request, id, url, env) {
   const contentType = response.headers.get("Content-Type") || "application/octet-stream";
   if (!/^image\/(png|jpeg|webp|avif)/i.test(contentType)) return json({ error: "Invalid image type" }, 415);
   return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": contentType, "Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff" } });
+}
+
+async function getRepositoryAsset(request, url, env) {
+  const repo = url.searchParams.get("repo") || "";
+  const branch = url.searchParams.get("branch") || "main";
+  const path = url.searchParams.get("path") || "";
+  if (!validRepoName(repo) || !branch || branch.length > 200 || !path || path.length > 500 || /[\r\n]/.test(branch + path))
+    return json({ error: "Invalid repository asset request" }, 400);
+  if (!/\.(png|jpe?g|webp|avif)$/i.test(path)) return json({ error: "Unsupported artwork format" }, 415);
+  const { token } = await installationContext(request, env);
+  if (!token) return json({ error: "GitHub App is not installed" }, 409);
+  await ensureInstalledRepo(repo, token);
+  const files = await repositoryTree(repo, branch, token);
+  if (!files.includes(path)) return json({ error: "File not found in repository branch" }, 404);
+  const response = await fetch("https://api.github.com/repos/" + repo + "/contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(branch), {
+    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github.raw",
+      "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "NEXORA-GitHub-Bridge" }
+  });
+  if (!response.ok) return json({ error: "Could not load repository artwork" }, 502);
+  const contentType = response.headers.get("Content-Type") || "application/octet-stream";
+  if (!/^image\/(png|jpeg|webp|avif)/i.test(contentType)) return json({ error: "Invalid image content type" }, 415);
+  return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": contentType, "Cache-Control": "private, max-age=120", "X-Content-Type-Options": "nosniff" } });
 }
