@@ -37,3 +37,13 @@ for (const marker of ['createUserWithEmailAndPassword', 'signInWithEmailAndPassw
   if (!authSource.includes(marker)) throw new Error(`Missing Firebase auth feature: ${marker}`);
 }
 console.log("NEXORA Firebase account validation passed.");
+
+if (!authSource.includes('http://127.0.0.1:43821') ||
+    !authSource.includes('X-Nexora-Challenge') ||
+    !authSource.includes('stsTokenManager')) {
+  throw new Error("Missing secure local Windows session handoff.");
+}
+if (!account.includes('id="desktop-sync-status"')) {
+  throw new Error("Missing Windows account sync status.");
+}
+console.log("NEXORA Windows session handoff validation passed.");
