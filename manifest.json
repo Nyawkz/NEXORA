@@ -11,10 +11,10 @@
   "theme_color": "#090812",
   "icons": [
     {
-      "src": "./assets/nexora-mark.svg",
+      "src": "./assets/nexora-app-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
