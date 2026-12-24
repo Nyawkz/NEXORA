@@ -22,6 +22,7 @@ export default {
       if (url.pathname === "/github/repos" && request.method === "GET") return await listRepositories(request, env);
       return json({ error: "Not found" }, 404);
     } catch (error) {
+      if (error instanceof Response) return new Response(error.body, { status: error.status, headers: { ...corsHeaders, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
       console.error("NEXORA GitHub bridge error:", error);
       return json({ error: "Internal integration error" }, 500);
     }
