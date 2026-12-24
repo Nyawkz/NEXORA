@@ -36,7 +36,7 @@ const authSource = await readFile("auth.js", "utf8");
 const i18nSource = await readFile("site-i18n.js", "utf8");
 const sessionSource = await readFile("site-session.js", "utf8");
 const firebaseSource = await readFile("firebase-client.js", "utf8");
-for (const marker of ['href="../account/"', 'id="email-form"', 'id="google-button"', 'type="module"']) {
+for (const marker of ['href="./"', 'id="email-form"', 'id="google-button"', 'type="module"']) {
   if (!account.includes(marker)) throw new Error(`Missing account page element: ${marker}`);
 }
 for (const marker of ['createUserWithEmailAndPassword', 'signInWithEmailAndPassword', 'signInWithPopup', 'sendPasswordResetEmail']) {
