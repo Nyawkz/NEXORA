@@ -1,14 +1,28 @@
 import { access, readFile } from "node:fs/promises";
 
-const required = ["index.html", "styles.css", "app.js", "manifest.json", "sw.js", ".nojekyll", "assets/nexora-mark.svg"];
+const required = [
+  "index.html", "about/index.html", "download/index.html",
+  "styles.css", "app.js", "manifest.json", "sw.js", ".nojekyll",
+  "assets/nexora-mark.svg", "package-lock.json"
+];
 for (const file of required) await access(file);
 
-const html = await readFile("index.html", "utf8");
+const root = await readFile("index.html", "utf8");
+const about = await readFile("about/index.html", "utf8");
+const download = await readFile("download/index.html", "utf8");
 const app = await readFile("app.js", "utf8");
-for (const marker of ['id="download-button"', 'id="screens"', 'rel="manifest"']) {
-  if (!html.includes(marker)) throw new Error(`Missing required page element: ${marker}`);
+for (const marker of ['href="./about/"', 'href="./download/"', 'rel="manifest"']) {
+  if (!root.includes(marker)) throw new Error(`Missing root navigation element: ${marker}`);
 }
-if (!app.includes('navigator.serviceWorker.register("./sw.js"')) throw new Error("Service worker registration is missing.");
+for (const marker of ['id="screens"', 'href="../download/"', 'rel="manifest"']) {
+  if (!about.includes(marker)) throw new Error(`Missing about page element: ${marker}`);
+}
+for (const marker of ['id="download-button"', 'id="download-status"', 'rel="manifest"']) {
+  if (!download.includes(marker)) throw new Error(`Missing download page element: ${marker}`);
+}
+if (!app.includes('navigator.serviceWorker.register(new URL("./sw.js", document.currentScript.src)')) {
+  throw new Error("Service worker registration must resolve from the shared root app.js.");
+}
 const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
 if (manifest.start_url !== "./" || manifest.scope !== "./") throw new Error("PWA paths must be relative for GitHub Pages.");
 console.log("NEXORA website validation passed.");
