@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 const required = [
   "index.html", "about/index.html", "download/index.html", "library/index.html", "developers/index.html",
   "styles.css", "app.js", "manifest.json", "sw.js", ".nojekyll",
-  "assets/nexora-mark.svg", "package-lock.json",
+  "assets/nexora-mark.svg", "assets/nexora-app-icon.svg", "assets/github-mark.svg", "package-lock.json",
   "firebase-client.js", "site-i18n.js", "site-session.js", "library.js", "developers.js", "github-api-config.js", "firestore.rules", "FIREBASE_GITHUB_SETUP.md", "workers/github-app/src/index.js", "workers/github-app/schema.sql", "workers/github-app/wrangler.toml", "workers/github-app/README.md"
 ];
 for (const file of required) await access(file);
@@ -28,6 +28,7 @@ if (!app.includes('navigator.serviceWorker.register(new URL("./sw.js", APP_SCRIP
 }
 const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
 if (manifest.start_url !== "./" || manifest.scope !== "./") throw new Error("PWA paths must be relative for GitHub Pages.");
+if (!manifest.icons?.some(icon => icon.src === "./assets/nexora-app-icon.svg")) throw new Error("PWA must use the branded NEXORA application icon.");
 console.log("NEXORA website validation passed.");
 
 const account = await readFile("account/index.html", "utf8");
@@ -91,7 +92,7 @@ for (const marker of ['id="github-connect"', 'id="github-status"', 'id="develope
 if (!librarySource.includes('onSnapshot') || !librarySource.includes('users",user.uid,"library')) {
   throw new Error("Library must load account-owned games from Firestore.");
 }
-if (!developersSource.includes("linkWithRedirect") || !developersSource.includes("GithubAuthProvider") || !developersSource.includes("GITHUB_API_BASE") || !authSource.includes("linkWithRedirect")) {
+if (!developersSource.includes("linkWithPopup") || !developersSource.includes("GithubAuthProvider") || !developersSource.includes("GITHUB_API_BASE") || !authSource.includes("linkWithPopup") || developersSource.includes("linkWithRedirect") || authSource.includes("linkWithRedirect")) {
   throw new Error("Developer hub must support linking GitHub OAuth to the signed-in NEXORA account.");
 }
 if (!firestoreRules.includes('request.auth.uid == userId') || !firestoreRules.includes('allow create, update, delete: if false')) {
