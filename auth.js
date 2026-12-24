@@ -262,7 +262,10 @@ onAuthStateChanged(auth, user => {
     formPanel.hidden = true;
     userPanel.classList.add("is-visible");
     renderAccountGithub(user);
-    if (new URLSearchParams(window.location.search).get("connect") === "github" && accountGithubStatus) accountGithubStatus.textContent = t("Нажми «Привязать GitHub», чтобы открыть безопасное окно подключения.");
+    if (new URLSearchParams(window.location.search).get("connect") === "github") {
+      if (accountGithubStatus) accountGithubStatus.textContent = t("Нажми «Привязать GitHub», чтобы открыть безопасное окно подключения.");
+      clearGitHubConnectIntent();
+    }
     document.querySelector("#user-email").textContent = user.email || t("Аккаунт NEXORA");
     document.querySelector("#user-avatar").textContent = (user.email || "N").slice(0,1).toUpperCase();
     syncDesktopSession(user, true);
