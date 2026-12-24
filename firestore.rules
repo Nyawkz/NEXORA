@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Ownership is granted only by a trusted server/admin process.
+    // A browser client may never create or modify a purchase record.
+    match /users/{userId}/library/{gameId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update, delete: if false;
+    }
+    // Developer workspace records are also written by trusted backend jobs.
+    match /users/{userId}/developerProjects/{projectId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update, delete: if false;
+    }
+  }
+}
