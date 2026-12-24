@@ -1,7 +1,7 @@
 import {
   onAuthStateChanged, onIdTokenChanged,
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  GoogleAuthProvider, GithubAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut
+  GoogleAuthProvider, GithubAuthProvider, signInWithPopup, linkWithRedirect, getRedirectResult, sendPasswordResetEmail, signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { auth } from "./firebase-client.js";
 const t = value => window.NexoraI18n?.t(value) ?? value;
@@ -20,6 +20,8 @@ const reset = document.querySelector("#reset-password");
 const google = document.querySelector("#google-button");
 const github = document.querySelector("#github-button");
 const logout = document.querySelector("#logout-button");
+const accountGithub = document.querySelector("#account-github-link");
+const accountGithubStatus = document.querySelector("#account-github-status");
 let isRegister = false;
 let busy = false;
 let currentAuthUser = null;
@@ -110,6 +112,41 @@ async function signOutDesktopSession() {
   } catch { /* The desktop app may be closed. */ }
 }
 
+function githubIdentity(user) { return user?.providerData?.find(item => item.providerId === "github.com") || null; }
+function renderAccountGithub(user) {
+  if (!accountGithub) return;
+  const linked = githubIdentity(user);
+  accountGithub.hidden = !user;
+  accountGithub.disabled = !user || Boolean(linked);
+  accountGithub.textContent = linked ? t("GitHub подключён") : t("Привязать GitHub");
+  if (accountGithubStatus) accountGithubStatus.textContent = linked
+    ? t("GitHub привязан к этому аккаунту NEXORA.")
+    : t("Привяжи GitHub к текущему аккаунту — отдельный аккаунт не создаётся.");
+}
+accountGithub?.addEventListener("click", async () => {
+  if (!currentAuthUser || busy) return;
+  try {
+    accountGithub.disabled = true;
+    if (accountGithubStatus) accountGithubStatus.textContent = t("Переходим к безопасной авторизации GitHub…");
+    const provider = new GithubAuthProvider();
+    provider.addScope("read:user");
+    provider.addScope("user:email");
+    await linkWithRedirect(currentAuthUser, provider);
+  } catch (error) {
+    console.error("NEXORA account GitHub linking failed:", error);
+    if (accountGithubStatus) accountGithubStatus.textContent = firebaseError(error);
+    accountGithub.disabled = false;
+  }
+});
+getRedirectResult(auth).then(result => {
+  if (result?.user) {
+    if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub успешно привязан к аккаунту NEXORA.");
+    renderAccountGithub(result.user);
+  }
+}).catch(error => {
+  console.error("NEXORA GitHub redirect result failed:", error);
+  if (accountGithubStatus) accountGithubStatus.textContent = firebaseError(error);
+});
 function say(text, kind = "") {
   message.textContent = text;
   message.className = "account-message" + (kind ? " " + kind : "");
@@ -135,7 +172,11 @@ function firebaseError(error) {
     "auth/popup-blocked":t("Браузер заблокировал окно входа."),
     "auth/operation-not-allowed":t("Вход через GitHub ещё не включён в настройках NEXORA."),
     "auth/account-exists-with-different-credential":t("Аккаунт с этой почтой уже использует другой способ входа. Сначала войди привычным способом, затем привяжи GitHub в разделе разработчика."),
-    "auth/network-request-failed":t("Проблема с сетью. Проверь подключение.")
+    "auth/network-request-failed":t("Проблема с сетью. Проверь подключение."),
+    "auth/unauthorized-domain":t("Домен NEXORA не добавлен в Authorized domains Firebase."),
+    "auth/invalid-oauth-client-id":t("Firebase получил неверный GitHub OAuth Client ID."),
+    "auth/credential-already-in-use":t("Этот GitHub уже привязан к другому аккаунту NEXORA."),
+    "auth/provider-already-linked":t("GitHub уже привязан к этому аккаунту.")
   };
   return codes[error.code] || t("Не удалось выполнить действие. ") + (error.message || "");
 }
@@ -219,6 +260,7 @@ onAuthStateChanged(auth, user => {
     desktopBlocked = false;
     formPanel.hidden = true;
     userPanel.classList.add("is-visible");
+    renderAccountGithub(user);
     document.querySelector("#user-email").textContent = user.email || t("Аккаунт NEXORA");
     document.querySelector("#user-avatar").textContent = (user.email || "N").slice(0,1).toUpperCase();
     syncDesktopSession(user, true);
@@ -227,6 +269,7 @@ onAuthStateChanged(auth, user => {
     previousUid = null;
     formPanel.hidden = false;
     userPanel.classList.remove("is-visible");
+    renderAccountGithub(null);
     renderMode();
     if (wasSignedIn) signOutDesktopSession();
   }
