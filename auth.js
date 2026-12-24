@@ -1,7 +1,7 @@
 import {
   onAuthStateChanged, onIdTokenChanged,
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  GoogleAuthProvider, GithubAuthProvider, signInWithPopup, linkWithRedirect, getRedirectResult, sendPasswordResetEmail, signOut
+  GoogleAuthProvider, GithubAuthProvider, signInWithPopup, linkWithPopup, sendPasswordResetEmail, signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { auth } from "./firebase-client.js";
 const t = value => window.NexoraI18n?.t(value) ?? value;
@@ -131,7 +131,10 @@ accountGithub?.addEventListener("click", async () => {
     const provider = new GithubAuthProvider();
     provider.addScope("read:user");
     provider.addScope("user:email");
-    await linkWithRedirect(currentAuthUser, provider);
+    const result = await linkWithPopup(currentAuthUser, provider);
+    currentAuthUser = result.user;
+    renderAccountGithub(currentAuthUser);
+    if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub успешно привязан к аккаунту NEXORA.");
   } catch (error) {
     console.error("NEXORA account GitHub linking failed:", error);
     if (accountGithubStatus) accountGithubStatus.textContent = firebaseError(error);
@@ -144,38 +147,7 @@ function clearGitHubConnectIntent() {
   url.searchParams.delete("connect");
   history.replaceState({}, "", url.pathname + url.search + url.hash);
 }
-async function maybeStartGitHubConnect(user) {
-  if (!user || new URLSearchParams(window.location.search).get("connect") !== "github") return;
-  if (githubIdentity(user)) {
-    if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub уже привязан к этому аккаунту NEXORA.");
-    clearGitHubConnectIntent();
-    return;
-  }
-  if (sessionStorage.getItem("nexora-github-link-started") === "1") return;
-  sessionStorage.setItem("nexora-github-link-started", "1");
-  try {
-    if (accountGithubStatus) accountGithubStatus.textContent = t("Подключаем GitHub к текущему аккаунту…");
-    const provider = new GithubAuthProvider();
-    provider.addScope("read:user");
-    provider.addScope("user:email");
-    await linkWithRedirect(user, provider);
-  } catch (error) {
-    console.error("NEXORA automatic GitHub linking failed:", error);
-    clearGitHubConnectIntent();
-    if (accountGithubStatus) accountGithubStatus.textContent = firebaseError(error);
-  }
-}
-getRedirectResult(auth).then(result => {
-  if (result?.user) {
-    if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub успешно привязан к аккаунту NEXORA.");
-    renderAccountGithub(result.user);
-    clearGitHubConnectIntent();
-  }
-}).catch(error => {
-  console.error("NEXORA GitHub redirect result failed:", error);
-  clearGitHubConnectIntent();
-  if (accountGithubStatus) accountGithubStatus.textContent = firebaseError(error);
-});
+// GitHub linking is user-initiated with linkWithPopup; redirect linking is intentionally disabled.
 function say(text, kind = "") {
   message.textContent = text;
   message.className = "account-message" + (kind ? " " + kind : "");
@@ -290,7 +262,7 @@ onAuthStateChanged(auth, user => {
     formPanel.hidden = true;
     userPanel.classList.add("is-visible");
     renderAccountGithub(user);
-    maybeStartGitHubConnect(user);
+    if (new URLSearchParams(window.location.search).get("connect") === "github" && accountGithubStatus) accountGithubStatus.textContent = t("Нажми «Привязать GitHub», чтобы открыть безопасное окно подключения.");
     document.querySelector("#user-email").textContent = user.email || t("Аккаунт NEXORA");
     document.querySelector("#user-avatar").textContent = (user.email || "N").slice(0,1).toUpperCase();
     syncDesktopSession(user, true);
