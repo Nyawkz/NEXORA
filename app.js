@@ -1,4 +1,4 @@
-const RELEASES_API = "https://api.github.com/repos/Nyawkz/nexora-web/releases/latest";
+const RELEASES_API = "https://api.github.com/repos/Nyawkz/NEXORA/releases/latest";
 const APP_SCRIPT_URL = document.currentScript?.src || new URL("../app.js", location.href).href;
 const button = document.querySelector("#download-button");
 const subtitle = document.querySelector("#download-subtitle");
@@ -26,7 +26,7 @@ async function resolveLatestBuild() {
     statusLine.classList.add("is-ready");
     statusLine.innerHTML = '<span class="status-dot"></span>Последний установщик доступен для скачивания';
   } catch (error) {
-    button.href = "https://github.com/Nyawkz/nexora-web/releases";
+    button.href = "https://github.com/Nyawkz/NEXORA/releases";
     button.dataset.ready = "false";
     subtitle.textContent = "Windows · x64 · Проверить релизы";
     statusLine.classList.add("is-error");
@@ -37,7 +37,7 @@ async function resolveLatestBuild() {
 button.addEventListener("click", event => {
   if (button.dataset.ready !== "true") {
     event.preventDefault();
-    window.location.href = "https://github.com/Nyawkz/nexora-web/releases";
+    window.location.href = "https://github.com/Nyawkz/NEXORA/releases";
   }
 });
 
