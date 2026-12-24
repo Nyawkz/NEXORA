@@ -1,6 +1,6 @@
 # NEXORA GitHub Bridge (Cloudflare Worker + D1)
 
-This Worker is the secret-bearing backend for the NEXORA GitHub App integration. It is intentionally separate from GitHub Pages: private keys and installation tokens must never be shipped to the browser.
+This Worker is the secret-bearing backend for the NEXORA GitHub App integration. It is separate from GitHub Pages: private keys and installation tokens must never be shipped to the browser.
 
 ## What it does
 
@@ -10,9 +10,9 @@ This Worker is the secret-bearing backend for the NEXORA GitHub App integration.
 - Receives the GitHub App Setup URL callback and binds the installation ID to the Firebase UID.
 - Verifies Firebase ID tokens on repository-list requests.
 - Creates short-lived GitHub App JWTs and installation access tokens server-side.
-- Returns only repository metadata to the browser. Installation tokens are never returned or persisted.
+- Returns repository metadata to the browser. Installation tokens are never returned or persisted.
 
-## Create the D1 database
+## 1. Create the D1 database
 
 From this directory, with Wrangler installed and authenticated:
 
@@ -29,21 +29,29 @@ Apply the schema:
 npx wrangler d1 execute nexora-github-bridge --remote --file=schema.sql
 ```
 
-## Register the GitHub App
+## 2. First Worker deployment
 
-Create a GitHub App under https://github.com/settings/apps/new with:
+```powershell
+npx wrangler deploy
+```
+
+Open `https://YOUR-WORKER-URL/health`. It should return JSON with `ok: true`. The app secrets can be added after the GitHub App has been registered.
+
+## 3. Register the GitHub App
+
+Create a GitHub App at https://github.com/settings/apps/new with:
 
 - Name: NEXORA
 - Homepage URL: https://nyawkz.github.io/nexora-web/
-- Setup URL: `https://YOUR-WORKER-URL/github/callback` (after first Worker deployment)
-- Webhook: disabled unless later required
+- Setup URL: `https://YOUR-WORKER-URL/github/callback`
+- Webhook: disabled for the initial version
 - Installation: any account
 - Repository permissions: Metadata — Read-only; Contents — Read-only
 - Subscribe to no events for the initial repository-browser integration
 
-Use selected repositories when installing. Do not grant organization administration or write access.
+Install it only on selected repositories. Do not grant organization administration or write access.
 
-After creating the App, generate a private key. Set Worker secrets (never commit these values):
+After creating the App, generate a private key. Add these Worker secrets (never commit their values):
 
 ```powershell
 npx wrangler secret put GITHUB_APP_ID
@@ -53,13 +61,15 @@ npx wrangler secret put GITHUB_APP_PRIVATE_KEY
 
 Paste the private key exactly as downloaded, including PEM header/footer. The Worker accepts PKCS#1 and PKCS#8 PEM keys.
 
-## Deploy
+Deploy again after adding secrets:
 
 ```powershell
 npx wrangler deploy
 ```
 
-Then edit `github-api-config.js` in the website repository and set `GITHUB_API_BASE` to the Worker URL. Push to main and wait for GitHub Pages deployment.
+## 4. Connect the website
+
+Edit `github-api-config.js` in the website repository and set `GITHUB_API_BASE` to the Worker URL, without a trailing slash. Push to main and wait for GitHub Pages deployment.
 
 ## API
 
