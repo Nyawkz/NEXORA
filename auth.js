@@ -135,6 +135,8 @@ accountGithub?.addEventListener("click", async () => {
     currentAuthUser = result.user;
     renderAccountGithub(currentAuthUser);
     if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub успешно привязан к аккаунту NEXORA.");
+    // Explicitly sync provider metadata to the running Windows app.
+    await syncDesktopSession(currentAuthUser, true);
   } catch (error) {
     console.error("NEXORA account GitHub linking failed:", error);
     if (accountGithubStatus) accountGithubStatus.textContent = firebaseError(error);
