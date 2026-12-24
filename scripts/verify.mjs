@@ -3,7 +3,8 @@ import { access, readFile } from "node:fs/promises";
 const required = [
   "index.html", "about/index.html", "download/index.html",
   "styles.css", "app.js", "manifest.json", "sw.js", ".nojekyll",
-  "assets/nexora-mark.svg", "package-lock.json"
+  "assets/nexora-mark.svg", "package-lock.json",
+  "firebase-client.js", "site-i18n.js", "site-session.js"
 ];
 for (const file of required) await access(file);
 
@@ -30,6 +31,9 @@ console.log("NEXORA website validation passed.");
 
 const account = await readFile("account/index.html", "utf8");
 const authSource = await readFile("auth.js", "utf8");
+const i18nSource = await readFile("site-i18n.js", "utf8");
+const sessionSource = await readFile("site-session.js", "utf8");
+const firebaseSource = await readFile("firebase-client.js", "utf8");
 for (const marker of ['href="../account/"', 'id="email-form"', 'id="google-button"', 'type="module"']) {
   if (!account.includes(marker)) throw new Error(`Missing account page element: ${marker}`);
 }
@@ -46,4 +50,22 @@ if (!authSource.includes('http://127.0.0.1:43821') ||
 if (!account.includes('id="desktop-sync-status"')) {
   throw new Error("Missing Windows account sync status.");
 }
+if (account.includes('id="windows-password-panel"') || account.includes('id="set-windows-password"')) {
+  throw new Error("The signed-in account page must not ask users to set a Windows password.");
+}
+if (!account.includes('id="language-picker"') || !i18nSource.includes('zh:') || !i18nSource.includes('ar:')) {
+  throw new Error("Missing six-language website selector.");
+}
+if (!sessionSource.includes('onAuthStateChanged') || !sessionSource.includes('site-session-chip')) {
+  throw new Error("Missing shared signed-in website state.");
+}
+if (!firebaseSource.includes('export const auth')) {
+  throw new Error("Missing shared Firebase client.");
+}
+for (const page of [root, about, download]) {
+  if (!page.includes('id="language-picker"') || !page.includes('site-session.js')) {
+    throw new Error("A public page is missing the language selector or shared session UI.");
+  }
+}
+console.log("NEXORA six-language and account-state validation passed.");
 console.log("NEXORA Windows session handoff validation passed.");
