@@ -128,3 +128,88 @@ body.is-rtl .account-form label{text-align:right}
   .portal-mark,.portal-glow,.site-welcome,.site-session-chip{animation:none!important}
   .primary-button,.download-button,.feature,.download-details article,.account-card{transition:none!important}
 }
+
+/* NEXORA Library and Developer Hub */
+.workspace-main{width:min(100% - 44px,1180px);margin:clamp(44px,7vh,82px) auto 100px}
+.workspace-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:28px;margin-bottom:42px}
+.workspace-heading>div{max-width:760px}
+.workspace-heading .eyebrow{font:10px "DM Mono",monospace;letter-spacing:.18em;color:#b89aff}
+.workspace-heading h1{font-size:clamp(42px,7vw,76px);letter-spacing:-.07em;line-height:1;margin:20px 0}
+.workspace-heading h1 span{color:#a98aff}
+.workspace-heading p:not(.eyebrow){max-width:680px;color:#a9a2b8;font-size:13px;line-height:1.85;margin:0}
+.workspace-secondary-link{flex:none;padding:12px 15px;border:1px solid #55436f;border-radius:9px;color:#c7b5ee;font-size:11px}
+.workspace-secondary-link:hover{border-color:#a98aff;background:#a98aff12}
+.library-toolbar{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:#958ba8;font:10px "DM Mono",monospace;letter-spacing:.05em}
+.library-toolbar strong{color:#eee8fb;font-size:17px;margin-right:5px}
+.library-sync{color:#a98aff}
+.workspace-state{min-height:290px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:35px 20px}
+.workspace-state[hidden]{display:none}
+.state-symbol{width:58px;height:58px;display:grid;place-items:center;border:1px solid #614b86;border-radius:18px;background:linear-gradient(145deg,#24183c,#100d1c);color:#c3aaff;font-size:27px;box-shadow:0 0 42px #8a5cff20}
+.workspace-state h2,.workspace-state h3{margin:19px 0 7px;font-size:18px}
+.workspace-state p{max-width:460px;margin:0;color:#9188a5;font-size:12px;line-height:1.8}
+.state-action{display:inline-flex;margin-top:20px;padding:11px 16px;border:1px solid #8e6ce0;border-radius:9px;background:#8057e8;color:#fff;font-size:11px}
+.library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:24px}
+.library-game-card{overflow:hidden;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#171326,#0f0d18);transition:transform .2s,border-color .2s}
+.library-game-card:hover{transform:translateY(-3px);border-color:#795db4}
+.library-game-cover{height:150px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at center,#342450,#12101c);color:#b69aff;font-size:46px}
+.library-game-cover img{width:100%;height:100%;object-fit:cover}
+.library-game-body{padding:17px}
+.library-game-body h2{margin:0 0 5px;font-size:16px}
+.library-game-developer{margin:0;color:#a99fbd;font-size:11px}
+.library-game-meta{margin-top:16px;color:#817790;font:9px "DM Mono",monospace}
+.library-game-action{display:inline-flex;margin-top:14px;color:#c5afff;font-size:11px}
+.developer-connect-card{display:grid;grid-template-columns:66px minmax(0,1fr) auto;align-items:center;gap:22px;padding:26px;border:1px solid #51406e;border-radius:16px;background:linear-gradient(115deg,#1d1730,#100d18);box-shadow:0 18px 55px #0003}
+.github-mark{width:62px;height:62px;display:grid;place-items:center;border:1px solid #6d5792;border-radius:16px;background:#120f1c;color:#eee8fb;font-size:35px}
+.developer-kicker{font:9px "DM Mono",monospace;letter-spacing:.17em;color:#a98aff}
+.github-connect-copy h2,.integration-next h2,.developer-section-heading h2{margin:8px 0;font-size:21px}
+.github-connect-copy p,.integration-next p{max-width:650px;margin:0;color:#a59bb5;font-size:12px;line-height:1.8}
+.integration-status{margin-top:13px;color:#a99fbd;font-size:11px}
+.integration-status.connected{color:#91dcb0}
+.integration-status.warning{color:#e4c28b}
+.integration-status.error{color:#ff9eae}
+.github-connect-button{width:auto;min-width:170px;white-space:nowrap}
+.integration-next{display:grid;grid-template-columns:1fr minmax(250px,.65fr);align-items:center;gap:35px;padding:35px 0;border-bottom:1px solid var(--line)}
+.integration-lock{display:grid;gap:8px;padding:19px;border:1px solid #3c304f;border-radius:12px;background:#100e19}
+.integration-lock>span,.developer-roadmap article>span{font:10px "DM Mono",monospace;color:#a98aff}
+.integration-lock strong{font-size:12px}
+.integration-lock small{color:#8f869f;font-size:10px;line-height:1.6}
+.developer-project-section{padding:42px 0 25px}
+.developer-section-heading{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:18px}
+.developer-section-heading h2{margin-bottom:0}
+.coming-soon-label{padding:7px 10px;border:1px solid #47375f;border-radius:20px;color:#a99fbd;font:9px "DM Mono",monospace;letter-spacing:.1em}
+.developer-projects{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.workspace-state.compact{min-height:180px;padding:24px;border:1px dashed #45365e;border-radius:12px}
+.workspace-state.compact .state-symbol{width:44px;height:44px;font-size:20px}
+.workspace-state.compact h3{font-size:14px;margin:12px 0 6px}
+.workspace-state.compact p{font-size:11px}
+.developer-project-card{padding:20px;border:1px solid var(--line);border-radius:12px;background:#151120}
+.developer-project-card h3{margin:0 0 8px;font-size:14px}
+.developer-project-card p{margin:0;color:#928ba3;font-size:11px;line-height:1.7}
+.developer-roadmap{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:26px}
+.developer-roadmap article{padding:21px;border:1px solid var(--line);background:#12101b}
+.developer-roadmap h3{font-size:13px;margin:20px 0 8px}
+.developer-roadmap p{font-size:11px;line-height:1.7;color:#928ba3;margin:0}
+.github-auth-button{margin-top:10px}
+@media(max-width:760px){
+ .workspace-main{width:min(100% - 32px,1180px);margin-top:38px;margin-bottom:65px}
+ .workspace-heading{align-items:flex-start;flex-direction:column;gap:18px;margin-bottom:28px}
+ .workspace-heading h1{font-size:clamp(39px,11vw,58px);margin:16px 0}
+ .workspace-heading p:not(.eyebrow){font-size:12px}
+ .developer-connect-card{grid-template-columns:48px minmax(0,1fr);gap:14px;padding:18px}
+ .github-mark{width:46px;height:46px;font-size:27px;border-radius:13px}
+ .github-connect-copy h2{font-size:17px}
+ .github-connect-copy p{font-size:11px}
+ .github-connect-button{grid-column:1/-1;width:100%}
+ .integration-next{grid-template-columns:1fr;gap:18px;padding:28px 0}
+ .developer-roadmap{grid-template-columns:1fr;gap:9px}
+ .developer-roadmap article{padding:17px}
+ .developer-roadmap h3{margin:10px 0 6px}
+ .library-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+ .library-game-cover{height:115px}
+ .library-game-body{padding:12px}
+ .library-game-body h2{font-size:13px}
+ .library-game-meta{font-size:8px}
+ .library-toolbar{font-size:9px}
+ .site-header .route-nav{gap:clamp(7px,2vw,12px);font-size:7px}
+}
+@media(max-width:360px){.site-header .route-nav{gap:5px;font-size:6px}.workspace-main{width:calc(100% - 24px)}}
