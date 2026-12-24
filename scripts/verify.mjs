@@ -91,7 +91,7 @@ for (const marker of ['id="github-connect"', 'id="github-status"', 'id="develope
 if (!librarySource.includes('onSnapshot') || !librarySource.includes('users",user.uid,"library')) {
   throw new Error("Library must load account-owned games from Firestore.");
 }
-if (!developersSource.includes("linkWithPopup") || !developersSource.includes("GithubAuthProvider") || !developersSource.includes("GITHUB_API_BASE")) {
+if (!developersSource.includes("linkWithRedirect") || !developersSource.includes("GithubAuthProvider") || !developersSource.includes("GITHUB_API_BASE") || !authSource.includes("linkWithRedirect")) {
   throw new Error("Developer hub must support linking GitHub OAuth to the signed-in NEXORA account.");
 }
 if (!firestoreRules.includes('request.auth.uid == userId') || !firestoreRules.includes('allow create, update, delete: if false')) {
