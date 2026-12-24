@@ -1,4 +1,5 @@
 const RELEASES_API = "https://api.github.com/repos/Nyawkz/nexora-web/releases/latest";
+const APP_SCRIPT_URL = document.currentScript?.src || new URL("../app.js", location.href).href;
 const button = document.querySelector("#download-button");
 const subtitle = document.querySelector("#download-subtitle");
 const statusLine = document.querySelector("#download-status");
@@ -44,6 +45,6 @@ resolveLatestBuild();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register(new URL("./sw.js", document.currentScript.src), { scope: new URL("./", document.currentScript.src).pathname }).catch(() => {});
+    navigator.serviceWorker.register(new URL("./sw.js", APP_SCRIPT_URL), { scope: new URL("./", APP_SCRIPT_URL).pathname }).catch(() => {});
   });
 }
