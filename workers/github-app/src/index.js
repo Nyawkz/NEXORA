@@ -20,6 +20,11 @@ export default {
       if (url.pathname === "/github/install" && request.method === "POST") return await startInstallation(request, env);
       if (url.pathname === "/github/callback" && request.method === "GET") return await finishInstallation(url, env);
       if (url.pathname === "/github/repos" && request.method === "GET") return await listRepositories(request, env);
+      if (url.pathname === "/github/repo-files" && request.method === "GET") return await listRepositoryFiles(request, url, env);
+      if (url.pathname === "/games" && request.method === "GET") return await listDeveloperGames(request, env);
+      if (url.pathname === "/games" && request.method === "POST") return await createDeveloperGame(request, env);
+      const gameMatch = url.pathname.match(/^\\/games\\/([a-f0-9-]{36})(?:\\/(archive))?$/i);
+      if (gameMatch && request.method === "GET") return gameMatch[2] ? await downloadGameArchive(request, gameMatch[1], env) : await getDeveloperGame(request, gameMatch[1], env);
       return json({ error: "Not found" }, 404);
     } catch (error) {
       if (error instanceof Response) return new Response(error.body, { status: error.status, headers: { ...corsHeaders, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
@@ -175,4 +180,127 @@ async function listRepositories(request, env) {
     htmlUrl: repo.html_url, defaultBranch: repo.default_branch, description: repo.description || ""
   }));
   return json({ repositories });
+}
+
+
+async function installationContext(request, env) {
+  const user = await firebaseUser(request, env);
+  const installation = await env.DB.prepare("SELECT installation_id FROM github_installations WHERE firebase_uid = ?").bind(user.uid).first();
+  if (!installation) return { user, installation: null, token: null };
+  const jwt = await githubAppJwt(env);
+  const tokenResponse = await fetch("https://api.github.com/app/installations/" + installation.installation_id + "/access_tokens", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + jwt, Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "NEXORA-GitHub-Bridge" }
+  });
+  if (!tokenResponse.ok) throw new Error("GitHub refused to create an installation token");
+  const tokenData = await tokenResponse.json();
+  return { user, installation, token: tokenData.token };
+}
+function validRepoName(value) {
+  return typeof value === "string" && /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(value);
+}
+async function repositoryTree(repo, branch, token) {
+  const response = await fetch("https://api.github.com/repos/" + repo + "/git/trees/" + encodeURIComponent(branch) + "?recursive=1", {
+    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "NEXORA-GitHub-Bridge" }
+  });
+  if (!response.ok) throw new Response("Could not read repository tree", { status: response.status === 404 ? 404 : 502 });
+  const data = await response.json();
+  if (data.truncated) throw new Response("Repository is too large to enumerate safely. Use a smaller repository.", { status: 413 });
+  return (data.tree || []).filter(item => item.type === "blob").map(item => item.path).slice(0, 5000);
+}
+async function ensureInstalledRepo(repo, token) {
+  const response = await fetch("https://api.github.com/installation/repositories?per_page=100", {
+    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "NEXORA-GitHub-Bridge" }
+  });
+  if (!response.ok) throw new Error("Could not verify installed repository access");
+  const data = await response.json();
+  const match = (data.repositories || []).find(item => item.full_name.toLowerCase() === repo.toLowerCase());
+  if (!match) throw new Response("This repository is not granted to the NEXORA GitHub App installation", { status: 403 });
+  return match;
+}
+async function listRepositoryFiles(request, url, env) {
+  const repo = url.searchParams.get("repo") || "";
+  const branch = url.searchParams.get("branch") || "main";
+  if (!validRepoName(repo) || branch.length > 200 || /[\r\n]/.test(branch)) return json({ error: "Invalid repository or branch" }, 400);
+  const ctx = await installationContext(request, env);
+  if (!ctx.token) return json({ error: "GitHub App is not installed" }, 409);
+  const repository = await ensureInstalledRepo(repo, ctx.token);
+  const files = await repositoryTree(repo, branch, ctx.token);
+  return json({ repository: { fullName: repository.full_name, defaultBranch: repository.default_branch }, files });
+}
+async function listDeveloperGames(request, env) {
+  const { user } = await installationContext(request, env);
+  const result = await env.DB.prepare(
+    "SELECT id, repo_full_name, branch, title, description, executable_path, cover_portrait, cover_landscape, screenshots_json, created_at, updated_at FROM developer_games WHERE firebase_uid = ? ORDER BY updated_at DESC"
+  ).bind(user.uid).all();
+  return json({ games: (result.results || []).map(row => ({ ...row, screenshots: safeJsonArray(row.screenshots_json) })) });
+}
+function safeJsonArray(value) {
+  try { const parsed = JSON.parse(value || "[]"); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
+}
+function cleanText(value, max) {
+  return typeof value === "string" ? value.trim().replace(/\u0000/g, "").slice(0, max) : "";
+}
+async function createDeveloperGame(request, env) {
+  const { user, token } = await installationContext(request, env);
+  if (!token) return json({ error: "GitHub App is not installed" }, 409);
+  const length = Number(request.headers.get("Content-Length") || 0);
+  if (length > 65536) return json({ error: "Payload is too large" }, 413);
+  const bodyText = await request.text();
+  if (bodyText.length > 65536) return json({ error: "Payload is too large" }, 413);
+  let body;
+  try { body = JSON.parse(bodyText); } catch { return json({ error: "Invalid JSON" }, 400); }
+  const repo = cleanText(body.repoFullName, 205);
+  const branch = cleanText(body.branch, 200);
+  const title = cleanText(body.title, 100);
+  const description = cleanText(body.description, 4000);
+  const executable = cleanText(body.executablePath, 500);
+  const portrait = cleanText(body.coverPortrait, 500);
+  const landscape = cleanText(body.coverLandscape, 500);
+  const screenshots = Array.isArray(body.screenshots) ? body.screenshots.map(item => cleanText(item, 500)).filter(Boolean).slice(0, 8) : [];
+  if (!validRepoName(repo) || !branch || !title || !executable || !portrait || !landscape)
+    return json({ error: "Repository, branch, title, executable and both covers are required" }, 400);
+  if (!/\.exe$/i.test(executable)) return json({ error: "The executable must be a Windows .exe file" }, 400);
+  const repository = await ensureInstalledRepo(repo, token);
+  const files = await repositoryTree(repo, branch, token);
+  const fileSet = new Set(files);
+  const requested = [executable, portrait, landscape, ...screenshots];
+  if (requested.some(path => !fileSet.has(path))) return json({ error: "One or more selected files are not present in the chosen repository branch" }, 400);
+  if (![portrait, landscape, ...screenshots].every(path => /\.(png|jpe?g|webp|avif)$/i.test(path)))
+    return json({ error: "Covers and screenshots must be image files" }, 400);
+  const id = crypto.randomUUID();
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare(
+    "INSERT INTO developer_games (id, firebase_uid, repo_full_name, branch, title, description, executable_path, cover_portrait, cover_landscape, screenshots_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  ).bind(id, user.uid, repository.full_name, branch, title, description, executable, portrait, landscape, JSON.stringify(screenshots), now, now).run();
+  return json({ game: { id, repoFullName: repository.full_name, branch, title, description, executablePath: executable, coverPortrait: portrait, coverLandscape: landscape, screenshots, createdAt: now, updatedAt: now } }, 201);
+}
+async function getDeveloperGame(request, id, env) {
+  const { user } = await installationContext(request, env);
+  const row = await env.DB.prepare(
+    "SELECT id, repo_full_name, branch, title, description, executable_path, cover_portrait, cover_landscape, screenshots_json, created_at, updated_at FROM developer_games WHERE id = ? AND firebase_uid = ?"
+  ).bind(id, user.uid).first();
+  if (!row) return json({ error: "Game not found" }, 404);
+  return json({ game: { ...row, screenshots: safeJsonArray(row.screenshots_json) } });
+}
+async function downloadGameArchive(request, id, env) {
+  const { user, token } = await installationContext(request, env);
+  if (!token) return json({ error: "GitHub App is not installed" }, 409);
+  const row = await env.DB.prepare("SELECT repo_full_name, branch, title FROM developer_games WHERE id = ? AND firebase_uid = ?").bind(id, user.uid).first();
+  if (!row) return json({ error: "Game not found" }, 404);
+  await ensureInstalledRepo(row.repo_full_name, token);
+  const response = await fetch("https://api.github.com/repos/" + row.repo_full_name + "/zipball/" + encodeURIComponent(row.branch), {
+    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "NEXORA-GitHub-Bridge" },
+    redirect: "follow"
+  });
+  if (!response.ok || !response.body) return json({ error: "Could not download game files from GitHub" }, 502);
+  const safeName = row.title.replace(/[^A-Za-z0-9 _.-]/g, "_").slice(0, 80) || "NEXORA-Game";
+  return new Response(response.body, { status: 200, headers: {
+    ...corsHeaders, "Content-Type": "application/zip", "Content-Disposition": "attachment; filename=\"" + safeName + ".zip\"",
+    "Cache-Control": "no-store"
+  } });
 }
