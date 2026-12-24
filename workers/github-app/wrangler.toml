@@ -1,0 +1,8 @@
+name = "nexora-github-bridge"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nexora-github-bridge"
+database_id = "REPLACE_AFTER_CREATING_D1"
