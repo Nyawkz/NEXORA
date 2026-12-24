@@ -85,3 +85,26 @@ Edit `github-api-config.js` in the website repository and set `GITHUB_API_BASE` 
 - GitHub App JWTs and installation tokens are generated server-side.
 - D1 stores only the installation ID and Firebase UID, never private keys or access tokens.
 - CORS is restricted to the NEXORA GitHub Pages origin.
+
+## Creator Space game publishing API
+
+The Worker also stores developer-owned game metadata in D1. The source repository remains on GitHub; NEXORA stores only the game page metadata and selected repository paths.
+
+Apply the migration to the existing D1 database before deploying this version:
+
+```bash
+npx wrangler d1 migrations apply nexora-github-bridge --remote
+npx wrangler deploy
+```
+
+The migration is in `migrations/0002_developer_games.sql`. Keep the original GitHub App installation restricted to only the repositories the developer selects.
+
+New authenticated endpoints:
+- `GET /github/repo-files?repo=owner/name&branch=main` — list files from an installed repository branch.
+- `GET /games` — list the signed-in developer's own games.
+- `POST /games` — create a game page after the Worker verifies the selected executable and artwork paths against the repository tree.
+- `GET /games/{id}` — read the owner's game metadata.
+- `GET /games/{id}/asset?asset=landscape|portrait|screenshot-0` — stream selected private artwork through the Worker.
+- `GET /games/{id}/archive` — stream a repository archive for the owner's desktop NEXORA client.
+
+The browser and desktop client never receive a GitHub installation token. The Worker creates short-lived installation tokens server-side and checks ownership on each game-specific request.
