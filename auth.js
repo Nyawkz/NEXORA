@@ -1,7 +1,7 @@
 import {
   onAuthStateChanged, onIdTokenChanged,
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut
+  GoogleAuthProvider, GithubAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { auth } from "./firebase-client.js";
 const t = value => window.NexoraI18n?.t(value) ?? value;
@@ -18,6 +18,7 @@ const switchMode = document.querySelector("#switch-mode");
 const switchCopy = document.querySelector("#switch-copy");
 const reset = document.querySelector("#reset-password");
 const google = document.querySelector("#google-button");
+const github = document.querySelector("#github-button");
 const logout = document.querySelector("#logout-button");
 let isRegister = false;
 let busy = false;
@@ -117,6 +118,7 @@ function setBusy(value) {
   busy = value;
   submit.disabled = value;
   google.disabled = value;
+  if (github) github.disabled = value;
   switchMode.disabled = value;
   reset.disabled = value;
   submit.textContent = value ? t("Подожди…") : (isRegister ? t("Создать аккаунт") : t("Войти в NEXORA"));
@@ -131,6 +133,8 @@ function firebaseError(error) {
     "auth/too-many-requests":t("Слишком много попыток. Попробуй позже."),
     "auth/popup-closed-by-user":t("Окно входа было закрыто."),
     "auth/popup-blocked":t("Браузер заблокировал окно входа."),
+    "auth/operation-not-allowed":t("Вход через GitHub ещё не включён в настройках NEXORA."),
+    "auth/account-exists-with-different-credential":t("Аккаунт с этой почтой уже использует другой способ входа. Сначала войди привычным способом, затем привяжи GitHub в разделе разработчика."),
     "auth/network-request-failed":t("Проблема с сетью. Проверь подключение.")
   };
   return codes[error.code] || t("Не удалось выполнить действие. ") + (error.message || "");
@@ -172,6 +176,21 @@ google.addEventListener("click", async () => {
   try {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
+    await signInWithPopup(auth, provider);
+  } catch (error) {
+    say(firebaseError(error), "error");
+  } finally {
+    setBusy(false);
+  }
+});
+github?.addEventListener("click", async () => {
+  if (busy) return;
+  setBusy(true);
+  say("");
+  try {
+    const provider = new GithubAuthProvider();
+    provider.addScope("read:user");
+    provider.addScope("user:email");
     await signInWithPopup(auth, provider);
   } catch (error) {
     say(firebaseError(error), "error");
