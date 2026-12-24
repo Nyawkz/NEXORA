@@ -20,7 +20,7 @@ for (const marker of ['id="screens"', 'href="../download/"', 'rel="manifest"']) 
 for (const marker of ['id="download-button"', 'id="download-status"', 'rel="manifest"']) {
   if (!download.includes(marker)) throw new Error(`Missing download page element: ${marker}`);
 }
-if (!app.includes('navigator.serviceWorker.register(new URL("./sw.js", document.currentScript.src)')) {
+if (!app.includes('navigator.serviceWorker.register(new URL("./sw.js", APP_SCRIPT_URL)')) {
   throw new Error("Service worker registration must resolve from the shared root app.js.");
 }
 const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
