@@ -101,6 +101,7 @@ The migration is in `migrations/0002_developer_games.sql`. Keep the original Git
 
 New authenticated endpoints:
 - `GET /github/repo-files?repo=owner/name&branch=main` — list files from an installed repository branch.
+- `GET /github/repo-asset?repo=owner/name&branch=main&path=assets/cover.png` — stream a selected private image for cover-ratio validation.
 - `GET /games` — list the signed-in developer's own games.
 - `POST /games` — create a game page after the Worker verifies the selected executable and artwork paths against the repository tree.
 - `GET /games/{id}` — read the owner's game metadata.
