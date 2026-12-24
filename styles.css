@@ -291,3 +291,16 @@ body:has(.developer-main),body:has(.account-main){background:
 .developer-project-card a{color:inherit;text-decoration:none}
 .developer-project-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
 @media(max-width:680px){.creator-form-section{grid-template-columns:32px minmax(0,1fr);padding:17px}.creator-step{font-size:16px}.creator-submit-row{align-items:stretch;flex-direction:column}.creator-submit-row button{width:100%}}
+
+.game-detail-main{max-width:1120px}
+.game-detail-shell{margin-top:22px;border:1px solid #302342;border-radius:22px;overflow:hidden;background:#110d1b}
+.game-detail-hero{position:relative;min-height:320px;aspect-ratio:16/7;background:#20172f;overflow:hidden}
+.game-detail-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.game-detail-overlay{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:34px;background:linear-gradient(0deg,rgba(8,6,14,.96),rgba(8,6,14,.08) 80%)}
+.game-detail-overlay h1{margin:0;font-size:clamp(28px,5vw,48px)}
+.game-detail-overlay p{margin:8px 0 0;color:#c0b4d2;font-size:12px}
+.game-detail-content{padding:28px}
+.game-detail-description{max-width:780px;color:#c2b8d0;line-height:1.75;white-space:pre-wrap}
+.game-detail-actions{display:flex;gap:12px;margin:20px 0}
+.game-detail-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:24px}
+.game-detail-gallery img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid #302342}
