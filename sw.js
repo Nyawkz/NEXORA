@@ -1,4 +1,4 @@
-const CACHE_VERSION = "nexora-web-v3";
+const CACHE_VERSION = "nexora-web-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,6 +6,9 @@ const APP_SHELL = [
   "./about/index.html",
   "./download/",
   "./download/index.html",
+  "./account/",
+  "./account/index.html",
+  "./auth.js",
   "./styles.css",
   "./app.js",
   "./manifest.json",
