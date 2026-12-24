@@ -17,6 +17,7 @@ for (const marker of ['href="./about/"', 'href="./download/"', 'rel="manifest"']
 for (const marker of ['id="screens"', 'href="../download/"', 'rel="manifest"']) {
   if (!about.includes(marker)) throw new Error(`Missing about page element: ${marker}`);
 }
+if (about.includes('class="download-section"') || about.includes('id="download-button"')) throw new Error("Download content must live only on /download.");
 for (const marker of ['id="download-button"', 'id="download-status"', 'rel="manifest"']) {
   if (!download.includes(marker)) throw new Error(`Missing download page element: ${marker}`);
 }
