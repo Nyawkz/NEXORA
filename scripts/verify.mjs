@@ -5,7 +5,7 @@ const required = [
   "index.html", "about/index.html", "download/index.html", "library/index.html", "developers/index.html",
   "styles.css", "app.js", "manifest.json", "sw.js", ".nojekyll",
   "assets/nexora-mark.svg", "assets/nexora-app-icon.svg", "assets/github-mark.svg", "package-lock.json",
-  "firebase-client.js", "site-i18n.js", "site-session.js", "library.js", "developers.js", "github-api-config.js", "firestore.rules", "FIREBASE_GITHUB_SETUP.md", "workers/github-app/src/index.js", "workers/github-app/schema.sql", "workers/github-app/wrangler.toml", "workers/github-app/README.md"
+  "firebase-client.js", "site-i18n.js", "site-session.js", "library.js", "developers.js", "github-api-config.js", "firestore.rules", "FIREBASE_GITHUB_SETUP.md", "workers/github-app/src/index.js", "workers/github-app/schema.sql", "workers/github-app/wrangler.toml", "workers/github-app/README.md", "developers/add/index.html", "creator.js", "game/index.html", "game.js"
 ];
 for (const file of required) await access(file);
 
@@ -78,6 +78,8 @@ const libraryPage = await readFile("library/index.html", "utf8");
 const developersPage = await readFile("developers/index.html", "utf8");
 const librarySource = await readFile("library.js", "utf8");
 const developersSource = await readFile("developers.js", "utf8");
+const creatorSource = await readFile("creator.js", "utf8");
+const gameSource = await readFile("game.js", "utf8");
 const firestoreRules = await readFile("firestore.rules", "utf8");
 const workerSource = await readFile("workers/github-app/src/index.js", "utf8");
 for (const marker of ['href="./library/"', 'href="./developers/"']) {
@@ -92,16 +94,18 @@ for (const marker of ['id="github-connect"', 'id="github-status"', 'id="develope
 if (!librarySource.includes('onSnapshot') || !librarySource.includes('users",user.uid,"library')) {
   throw new Error("Library must load account-owned games from Firestore.");
 }
+if (!developersPage.includes('id="add-game-button"') || !developersSource.includes('api("/games")') || !developersSource.includes('href="../game/?id="')) throw new Error("Developer hub must show owned games and link each game to its NEXORA page.");
+if (!creatorSource.includes('/github/repo-files') || !creatorSource.includes('coverPortrait') || !creatorSource.includes('coverLandscape') || !creatorSource.includes('executablePath') || !gameSource.includes('/archive')) throw new Error("Missing repository file picker, game metadata, artwork or archive download flow.");
 if (!developersSource.includes("linkWithPopup") || !developersSource.includes("GithubAuthProvider") || !developersSource.includes("GITHUB_API_BASE") || !authSource.includes("linkWithPopup") || developersSource.includes("linkWithRedirect") || authSource.includes("linkWithRedirect")) {
   throw new Error("Developer hub must support linking GitHub OAuth to the signed-in NEXORA account.");
 }
 if (!firestoreRules.includes('request.auth.uid == userId') || !firestoreRules.includes('allow create, update, delete: if false')) {
   throw new Error("Firestore ownership rules must restrict reads to the owner and prevent client-side grants.");
 }
-if (!workerSource.includes("securetoken@system.gserviceaccount.com") || !workerSource.includes("/github/install") || !workerSource.includes("/github/repos") || !workerSource.includes("GITHUB_APP_PRIVATE_KEY")) throw new Error("Missing secure GitHub App bridge endpoints or Firebase token verification.");
+if (!workerSource.includes("securetoken@system.gserviceaccount.com") || !workerSource.includes("/github/install") || !workerSource.includes("/github/repos") || !workerSource.includes("/github/repo-files") || !workerSource.includes("developer_games") || !workerSource.includes("GITHUB_APP_PRIVATE_KEY")) throw new Error("Missing secure GitHub App bridge endpoints or Firebase token verification.");
 console.log("NEXORA library, developer hub, GitHub OAuth and GitHub App bridge validation passed.");
 
-for (const file of ["auth.js", "firebase-client.js", "site-session.js", "library.js", "developers.js", "github-api-config.js", "workers/github-app/src/index.js", "site-i18n.js"]) {
+for (const file of ["auth.js", "firebase-client.js", "site-session.js", "library.js", "developers.js", "github-api-config.js", "workers/github-app/src/index.js", "site-i18n.js", "creator.js", "game.js"]) {
   const source = await readFile(file, "utf8");
   const check = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: source, encoding: "utf8" });
   if (check.status !== 0) throw new Error(`JavaScript syntax check failed for ${file}: ${check.stderr || check.stdout}`);
