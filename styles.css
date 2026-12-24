@@ -224,3 +224,35 @@ body.is-rtl .account-form label{text-align:right}
 .github-repository-card p{margin:0;color:#9188a5;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
 .github-repository-card a{color:#c5afff;font-size:10px}
 @media(max-width:760px){.github-app-actions .account-button{width:100%}}
+
+
+/* NEXORA — warmer, more alive workspace atmosphere */
+body:has(.developer-main),body:has(.account-main){background:
+  radial-gradient(ellipse at 12% 18%,rgba(116,76,190,.16),transparent 34%),
+  radial-gradient(ellipse at 88% 38%,rgba(74,49,126,.13),transparent 31%),
+  radial-gradient(ellipse at 50% 100%,rgba(94,59,155,.10),transparent 38%),#090812}
+.developer-main,.account-main{position:relative;isolation:isolate}
+.developer-main:before,.account-main:before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-90px -8vw auto;height:560px;background:radial-gradient(ellipse at 50% 0%,rgba(153,111,255,.13),transparent 68%);filter:blur(16px);animation:nexora-atmosphere 11s ease-in-out infinite alternate}
+.developer-main:after{content:"";position:absolute;z-index:-1;pointer-events:none;top:15px;right:-7vw;width:390px;height:390px;border:1px solid rgba(173,142,255,.10);border-radius:50%;box-shadow:0 0 0 38px rgba(173,142,255,.025),0 0 0 78px rgba(173,142,255,.018);animation:nexora-orbit 38s linear infinite}
+.developer-connect-card{position:relative;overflow:hidden;background:linear-gradient(112deg,rgba(37,27,59,.96),rgba(17,14,27,.94));border-color:rgba(173,142,255,.30);box-shadow:0 22px 70px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.035);transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
+.developer-connect-card:before{content:"";position:absolute;inset:0 auto 0 -45%;width:35%;background:linear-gradient(90deg,transparent,rgba(207,187,255,.075),transparent);transform:skewX(-18deg);animation:nexora-sheen 8s ease-in-out infinite;pointer-events:none}
+.developer-connect-card:hover{transform:translateY(-4px);border-color:rgba(190,160,255,.58);box-shadow:0 28px 85px rgba(0,0,0,.34),0 0 42px rgba(139,95,220,.10)}
+.github-mark{box-shadow:0 0 0 7px rgba(169,138,255,.045),0 0 36px rgba(169,138,255,.12);transition:transform .35s,box-shadow .35s}
+.developer-connect-card:hover .github-mark{transform:rotate(-7deg) scale(1.05);box-shadow:0 0 0 9px rgba(169,138,255,.06),0 0 48px rgba(169,138,255,.22)}
+.integration-status{display:flex;align-items:center;gap:8px;min-height:18px}
+.integration-status:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:#8c7caa;box-shadow:0 0 0 4px rgba(140,124,170,.10)}
+.integration-status.connected:before{background:#83dfae;box-shadow:0 0 0 4px rgba(131,223,174,.10),0 0 15px rgba(131,223,174,.65);animation:nexora-pulse 2.2s ease-in-out infinite}
+.integration-status.warning:before{background:#e5bd79;box-shadow:0 0 0 4px rgba(229,189,121,.10)}
+.integration-status.error:before{background:#ff91a5;box-shadow:0 0 0 4px rgba(255,145,165,.10)}
+.integration-lock,.developer-roadmap article,.developer-project-card,.github-repository-card{transition:transform .28s,border-color .28s,background .28s,box-shadow .28s}
+.integration-lock:hover,.developer-roadmap article:hover,.developer-project-card:hover,.github-repository-card:hover{transform:translateY(-3px);border-color:rgba(169,138,255,.40);background:linear-gradient(145deg,#1b162b,#11101b);box-shadow:0 16px 42px rgba(0,0,0,.22)}
+.account-card{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(30,23,46,.97),rgba(15,13,24,.97));border-color:rgba(173,142,255,.22);box-shadow:0 28px 90px rgba(0,0,0,.38),0 0 70px rgba(116,76,190,.08)}
+.account-card:before{content:"";position:absolute;top:-150px;right:-110px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(154,111,255,.16),transparent 70%);pointer-events:none}
+.account-button{transition:transform .2s,filter .2s,box-shadow .2s}
+.account-button:not(:disabled):hover{transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 9px 28px rgba(128,87,232,.2)}
+.account-button:not(:disabled):active{transform:translateY(0) scale(.99)}
+@keyframes nexora-atmosphere{from{transform:translate3d(-1.5%,0,0) scale(.96);opacity:.65}to{transform:translate3d(1.5%,12px,0) scale(1.04);opacity:1}}
+@keyframes nexora-orbit{to{transform:rotate(360deg)}}
+@keyframes nexora-sheen{0%,55%{left:-45%}85%,100%{left:125%}}
+@keyframes nexora-pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.developer-main:before,.developer-main:after,.developer-connect-card:before,.integration-status.connected:before{animation:none!important}.developer-connect-card,.github-mark,.integration-lock,.developer-roadmap article,.developer-project-card,.github-repository-card,.account-button{transition:none!important}}
