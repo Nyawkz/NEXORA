@@ -259,3 +259,7 @@ body:has(.developer-main),body:has(.account-main){background:
 
 /* Branded identity marks for the NEXORA app and GitHub integration */
 .github-mark{padding:10px;box-sizing:border-box}.github-mark img{display:block;width:100%;height:100%;object-fit:contain}.github-connect-button,.account-github-button{display:inline-flex;align-items:center;justify-content:center;gap:10px}.github-connect-button img,.account-github-button img{width:19px;height:19px;object-fit:contain}.github-connect-button img{width:21px;height:21px}.developer-kicker{display:flex;align-items:center;gap:8px}.service-mini-mark{width:13px;height:13px;object-fit:contain;opacity:.9}
+
+/* Paired NEXORA application + GitHub service identity */
+.integration-brand{position:relative;width:62px;height:62px;flex:none;filter:drop-shadow(0 10px 24px rgba(139,95,220,.2));transition:transform .35s}.integration-app-icon{width:54px;height:54px;display:block;border-radius:15px}.integration-provider-icon{position:absolute;right:-5px;bottom:-4px;width:28px;height:28px;display:grid;place-items:center;border:2px solid #211832;border-radius:50%;background:#151020;box-shadow:0 4px 14px #0007}.integration-provider-icon img{width:18px;height:18px}.developer-connect-card:hover .integration-brand{transform:translateY(-3px) rotate(-4deg)}
+@media(max-width:760px){.integration-brand{width:48px;height:48px}.integration-app-icon{width:43px;height:43px;border-radius:12px}.integration-provider-icon{width:23px;height:23px;right:-4px;bottom:-3px}.integration-provider-icon img{width:15px;height:15px}}
