@@ -14,6 +14,7 @@ const APP_SHELL = [
   "./developers/index.html",
   "./library.js",
   "./developers.js",
+  "./github-api-config.js",
   "./auth.js",
   "./firebase-client.js",
   "./site-i18n.js",
