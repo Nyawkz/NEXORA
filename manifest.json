@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "NEXORA",
+  "short_name": "NEXORA",
+  "description": "Игры — это только начало.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090812",
+  "theme_color": "#090812",
+  "icons": [
+    {
+      "src": "./assets/nexora-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
