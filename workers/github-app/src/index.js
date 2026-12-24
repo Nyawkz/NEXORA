@@ -202,14 +202,21 @@ function validRepoName(value) {
   return typeof value === "string" && /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(value);
 }
 async function repositoryTree(repo, branch, token) {
-  const response = await fetch("https://api.github.com/repos/" + repo + "/git/trees/" + encodeURIComponent(branch) + "?recursive=1", {
-    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "NEXORA-GitHub-Bridge" }
-  });
+  const headers = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "NEXORA-GitHub-Bridge" };
+  const commitResponse = await fetch("https://api.github.com/repos/" + repo + "/commits/" + encodeURIComponent(branch), { headers });
+  if (!commitResponse.ok) throw new Response("Could not resolve repository branch", { status: commitResponse.status === 404 ? 404 : 502 });
+  const commitData = await commitResponse.json();
+  const treeSha = commitData.commit?.tree?.sha;
+  if (typeof treeSha !== "string" || !/^[a-f0-9]{40,64}$/i.test(treeSha))
+    throw new Response("GitHub returned an invalid repository tree reference", { status: 502 });
+  const response = await fetch("https://api.github.com/repos/" + repo + "/git/trees/" + treeSha + "?recursive=1", { headers });
   if (!response.ok) throw new Response("Could not read repository tree", { status: response.status === 404 ? 404 : 502 });
   const data = await response.json();
   if (data.truncated) throw new Response("Repository is too large to enumerate safely. Use a smaller repository.", { status: 413 });
-  return (data.tree || []).filter(item => item.type === "blob").map(item => item.path).slice(0, 5000);
+  const files = (data.tree || []).filter(item => item.type === "blob").map(item => item.path);
+  if (files.length > 5000) throw new Response("Repository has more than 5000 files. Use a smaller repository.", { status: 413 });
+  return files;
 }
 async function ensureInstalledRepo(repo, token) {
   const response = await fetch("https://api.github.com/installation/repositories?per_page=100", {
