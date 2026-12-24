@@ -1,4 +1,4 @@
-const CACHE_VERSION = "nexora-web-v11";
+const CACHE_VERSION = "nexora-web-v12";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -12,8 +12,12 @@ const APP_SHELL = [
   "./library/index.html",
   "./developers/",
   "./developers/index.html",
+  "./developers/add/index.html",
+  "./game/index.html",
   "./library.js",
   "./developers.js",
+  "./creator.js",
+  "./game.js",
   "./github-api-config.js",
   "./auth.js",
   "./firebase-client.js",
