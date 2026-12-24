@@ -44,6 +44,6 @@ resolveLatestBuild();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    navigator.serviceWorker.register(new URL("./sw.js", document.currentScript.src), { scope: new URL("./", document.currentScript.src).pathname }).catch(() => {});
   });
 }
