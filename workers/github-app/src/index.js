@@ -1,5 +1,5 @@
 const SITE_ORIGIN = "https://nyawkz.github.io";
-const SITE_RETURN_URL = "https://nyawkz.github.io/nexora-web/developers/?github=connected";
+const SITE_RETURN_URL = "https://nyawkz.github.io/NEXORA/developers/?github=connected";
 const FIREBASE_PROJECT_ID = "nexora-15a7f";
 const FIREBASE_JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 const encoder = new TextEncoder();
@@ -55,7 +55,7 @@ async function firebaseUser(request) {
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
   if (!token) throw new Response("Unauthorized", { status: 401 });
   const parts = token.split(".");
-  if (parts.length !== 3) throw new Response("Invalid token", { status: 401 });
+  if (parts.length !== 3 || token.length > 16384) throw new Response("Invalid token", { status: 401 });
   const header = decodeJsonPart(parts[0]);
   const payload = decodeJsonPart(parts[1]);
   if (header.alg !== "RS256" || !header.kid) throw new Response("Invalid token", { status: 401 });
@@ -67,7 +67,7 @@ async function firebaseUser(request) {
   const publicKey = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
   const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, decodeBase64Url(parts[2]), encoder.encode(parts[0] + "." + parts[1]));
   const now = Math.floor(Date.now() / 1000);
-  if (!valid || payload.aud !== FIREBASE_PROJECT_ID || payload.iss !== "https://securetoken.google.com/" + FIREBASE_PROJECT_ID || !payload.sub || payload.exp <= now || payload.iat > now + 60) {
+  if (!valid || payload.aud !== FIREBASE_PROJECT_ID || payload.iss !== "https://securetoken.google.com/" + FIREBASE_PROJECT_ID || typeof payload.sub !== "string" || payload.sub.length < 1 || payload.sub.length > 128 || !Number.isSafeInteger(payload.exp) || payload.exp <= now || !Number.isSafeInteger(payload.iat) || payload.iat > now + 60 || payload.iat < now - 3600 || !Number.isSafeInteger(payload.auth_time) || payload.auth_time > now + 60) {
     throw new Response("Invalid or expired Firebase token", { status: 401 });
   }
   return { uid: payload.sub, email: payload.email || "" };
@@ -92,10 +92,26 @@ async function finishInstallation(url, env) {
   if (!state || !/^\d+$/.test(installationId) || !["install", "update"].includes(action)) return html("Не удалось подтвердить установку GitHub App. Вернитесь в NEXORA и попробуйте ещё раз.", 400);
   const pending = await env.DB.prepare("SELECT firebase_uid, expires_at FROM pending_github_installations WHERE state = ?").bind(state).first();
   if (!pending || pending.expires_at < Math.floor(Date.now() / 1000)) return html("Ссылка установки устарела или уже использована. Запустите подключение из NEXORA ещё раз.", 400);
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM pending_github_installations WHERE state = ?").bind(state),
-    env.DB.prepare("INSERT INTO github_installations (firebase_uid, installation_id, created_at) VALUES (?, ?, ?) ON CONFLICT(firebase_uid) DO UPDATE SET installation_id = excluded.installation_id, created_at = excluded.created_at").bind(pending.firebase_uid, installationId, Math.floor(Date.now() / 1000))
-  ]);
+  // Confirm the installation belongs to this exact GitHub App before binding it to a NEXORA user.
+  const appJwt = await githubAppJwt(env);
+  const verifyResponse = await fetch("https://api.github.com/app/installations/" + encodeURIComponent(installationId), {
+    headers: { Authorization: "Bearer " + appJwt, Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "NEXORA-GitHub-Bridge" }
+  });
+  if (!verifyResponse.ok) return html("GitHub не подтвердил установку этого приложения.", 400);
+  const installation = await verifyResponse.json();
+  if (String(installation.app_id) !== String(env.GITHUB_APP_ID) || installation.suspended_at) {
+    return html("Установка не принадлежит NEXORA или была приостановлена.", 403);
+  }
+  const consumed = await env.DB.prepare(
+    "DELETE FROM pending_github_installations WHERE state = ? AND expires_at >= ? RETURNING firebase_uid"
+  ).bind(state, Math.floor(Date.now() / 1000)).first();
+  if (!consumed) return html("Ссылка установки уже использована или устарела.", 400);
+  const accountLogin = typeof installation.account?.login === "string" ? installation.account.login : null;
+  await env.DB.prepare(
+    "INSERT INTO github_installations (firebase_uid, installation_id, account_login, created_at) VALUES (?, ?, ?, ?) " +
+    "ON CONFLICT(firebase_uid) DO UPDATE SET installation_id = excluded.installation_id, account_login = excluded.account_login, created_at = excluded.created_at"
+  ).bind(consumed.firebase_uid, installationId, accountLogin, Math.floor(Date.now() / 1000)).run();
   return html("GitHub App успешно подключён. Теперь можно вернуться в NEXORA и просмотреть выбранные репозитории.");
 }
 function derLength(length) {
