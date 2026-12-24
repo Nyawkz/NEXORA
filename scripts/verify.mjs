@@ -4,7 +4,7 @@ const required = ["index.html", "styles.css", "app.js", "manifest.json", "sw.js"
 for (const file of required) await access(file);
 
 const html = await readFile("index.html", "utf8");
-for (const marker of ['id="download-button"', 'id="screens"', 'rel="manifest"', 'src="./sw.js"']) {
+for (const marker of ['id="download-button"', 'id="screens"', 'rel="manifest"', 'serviceWorker.register("./sw.js"']) {
   if (!html.includes(marker)) throw new Error(`Missing required page element: ${marker}`);
 }
 const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
