@@ -13,7 +13,8 @@
 <body>
   <header class="site-header">
     <a class="brand-lockup" href="./" aria-label="NEXORA — главная"><img src="./assets/nexora-mark.svg" alt="" width="42" height="42"><span>NEXORA</span></a>
-    <nav class="route-nav" aria-label="Основная навигация"><a class="active" aria-current="page" href="./">Главная</a><a  href="./about/">О NEXORA</a><a  href="./download/">Скачать</a><a  href="./account/">Аккаунт</a></nav>
+    <nav class="route-nav" aria-label="Основная навигация"><a class="active" aria-current="page" href="./">Главная</a><a href="./about/">О NEXORA</a><a href="./download/">Скачать</a><a href="./account/">Аккаунт</a></nav>
+    <div class="site-header-tools"><span class="site-session-chip" id="site-session-chip" hidden></span><select class="language-picker" id="language-picker" aria-label="Язык интерфейса"><option value="ru">Русский</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="zh">中文</option><option value="ar">العربية</option></select></div>
   </header>
   <main class="portal">
     <div class="portal-glow"></div>
@@ -21,11 +22,14 @@
     <p class="eyebrow"><span class="eyebrow-line"></span> YOUR NEXT WORLD</p>
     <h1>Игры.<br><span>Без границ.</span></h1>
     <p class="portal-description">Единое пространство для твоих игровых проектов. Начни знакомство с платформой или скачай приложение для Windows.</p>
+    <div class="site-welcome" id="site-welcome" hidden><span class="welcome-spark">✦</span><div><strong data-welcome-title></strong><small data-welcome-copy></small></div><a href="./account/">Мой аккаунт ↗</a></div>
     <div class="portal-actions"><a class="primary-button" href="./download/">Скачать NEXORA <span>↓</span></a><a class="text-link" href="./about/">О платформе <span>↗</span></a></div>
     <div class="portal-footer"><span>WINDOWS 10 / 11 · x64</span><span>© 2026 NEXORA</span></div>
   </main>
   <script>
     if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js", {scope:"./"}).catch(() => {}));
   </script>
+  <script src="./site-i18n.js"></script>
+  <script type="module" src="./site-session.js"></script>
 </body>
 </html>
