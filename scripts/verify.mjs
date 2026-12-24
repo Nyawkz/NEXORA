@@ -11,7 +11,7 @@ const root = await readFile("index.html", "utf8");
 const about = await readFile("about/index.html", "utf8");
 const download = await readFile("download/index.html", "utf8");
 const app = await readFile("app.js", "utf8");
-for (const marker of ['href="./about/"', 'href="./download/"', 'rel="manifest"']) {
+for (const marker of ['href="./about/"', 'href="./download/"', 'rel="manifest"', 'aria-label="Основная навигация"']) {
   if (!root.includes(marker)) throw new Error(`Missing root navigation element: ${marker}`);
 }
 for (const marker of ['id="screens"', 'href="../download/"', 'rel="manifest"']) {
