@@ -23,8 +23,8 @@ export default {
       if (url.pathname === "/github/repo-files" && request.method === "GET") return await listRepositoryFiles(request, url, env);
       if (url.pathname === "/games" && request.method === "GET") return await listDeveloperGames(request, env);
       if (url.pathname === "/games" && request.method === "POST") return await createDeveloperGame(request, env);
-      const gameMatch = url.pathname.match(/^\\/games\\/([a-f0-9-]{36})(?:\\/(archive))?$/i);
-      if (gameMatch && request.method === "GET") { if (url.searchParams.has("asset")) return await getGameAsset(request, gameMatch[1], url, env); return gameMatch[2] ? await downloadGameArchive(request, gameMatch[1], env) : await getDeveloperGame(request, gameMatch[1], env); }
+      const gameMatch = url.pathname.match(/^\/games\/([a-f0-9-]{36})(?:\/(archive|asset))?$/i);
+      if (gameMatch && request.method === "GET") { if (gameMatch[2] === "asset") return await getGameAsset(request, gameMatch[1], url, env); if (gameMatch[2] === "archive") return await downloadGameArchive(request, gameMatch[1], env); return await getDeveloperGame(request, gameMatch[1], env); }
       return json({ error: "Not found" }, 404);
     } catch (error) {
       if (error instanceof Response) return new Response(error.body, { status: error.status, headers: { ...corsHeaders, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
