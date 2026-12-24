@@ -4,7 +4,7 @@ const required = [
   "index.html", "about/index.html", "download/index.html", "library/index.html", "developers/index.html",
   "styles.css", "app.js", "manifest.json", "sw.js", ".nojekyll",
   "assets/nexora-mark.svg", "package-lock.json",
-  "firebase-client.js", "site-i18n.js", "site-session.js", "library.js", "developers.js", "firestore.rules", "FIREBASE_GITHUB_SETUP.md"
+  "firebase-client.js", "site-i18n.js", "site-session.js", "library.js", "developers.js", "github-api-config.js", "firestore.rules", "FIREBASE_GITHUB_SETUP.md", "workers/github-app/src/index.js", "workers/github-app/schema.sql", "workers/github-app/wrangler.toml", "workers/github-app/README.md"
 ];
 for (const file of required) await access(file);
 
@@ -77,22 +77,24 @@ const developersPage = await readFile("developers/index.html", "utf8");
 const librarySource = await readFile("library.js", "utf8");
 const developersSource = await readFile("developers.js", "utf8");
 const firestoreRules = await readFile("firestore.rules", "utf8");
+const workerSource = await readFile("workers/github-app/src/index.js", "utf8");
 for (const marker of ['href="./library/"', 'href="./developers/"']) {
   if (!root.includes(marker)) throw new Error(`Missing library/developer navigation: ${marker}`);
 }
 for (const marker of ['id="library-state"', 'id="library-grid"', 'type="module"']) {
   if (!libraryPage.includes(marker)) throw new Error(`Missing library interface: ${marker}`);
 }
-for (const marker of ['id="github-connect"', 'id="github-status"', 'id="developer-projects"', 'type="module"']) {
+for (const marker of ['id="github-connect"', 'id="github-status"', 'id="developer-projects", 'id="github-app-install"', 'id="github-repositories"'', 'type="module"']) {
   if (!developersPage.includes(marker)) throw new Error(`Missing developer interface: ${marker}`);
 }
 if (!librarySource.includes('onSnapshot') || !librarySource.includes('users",user.uid,"library')) {
   throw new Error("Library must load account-owned games from Firestore.");
 }
-if (!developersSource.includes('linkWithPopup') || !developersSource.includes('GithubAuthProvider')) {
+if (!developersSource.includes("linkWithPopup") || !developersSource.includes("GithubAuthProvider") || !developersSource.includes("GITHUB_API_BASE")) {
   throw new Error("Developer hub must support linking GitHub OAuth to the signed-in NEXORA account.");
 }
 if (!firestoreRules.includes('request.auth.uid == userId') || !firestoreRules.includes('allow create, update, delete: if false')) {
   throw new Error("Firestore ownership rules must restrict reads to the owner and prevent client-side grants.");
 }
-console.log("NEXORA library, developer hub and GitHub OAuth validation passed.");
+if (!workerSource.includes("securetoken@system.gserviceaccount.com") || !workerSource.includes("/github/install") || !workerSource.includes("/github/repos") || !workerSource.includes("GITHUB_APP_PRIVATE_KEY")) throw new Error("Missing secure GitHub App bridge endpoints or Firebase token verification.");
+console.log("NEXORA library, developer hub, GitHub OAuth and GitHub App bridge validation passed.");
