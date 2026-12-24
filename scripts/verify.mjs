@@ -63,8 +63,10 @@ if (!firebaseSource.includes('export const auth')) {
   throw new Error("Missing shared Firebase client.");
 }
 for (const page of [root, about, download]) {
-  if (!page.includes('id="language-picker"') || !page.includes('site-session.js')) {
-    throw new Error("A public page is missing the language selector or shared session UI.");
+  if (!page.includes('id="language-picker"') ||
+      !page.includes('id="site-session-chip"') ||
+      !page.includes('site-session.js')) {
+    throw new Error("A public page is missing the language selector or account state UI.");
   }
 }
 console.log("NEXORA six-language and account-state validation passed.");
