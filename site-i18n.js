@@ -442,6 +442,16 @@
     Object.assign(dictionaries[language], entries);
   }
 
+  const accountStateTranslations = {
+    en: { "Гость":"Guest", "Гостевой режим":"Guest mode" },
+    fr: { "Гость":"Invité", "Гостевой режим":"Mode invité" },
+    es: { "Гость":"Invitado", "Гостевой режим":"Modo invitado" },
+    zh: { "Гость":"访客", "Гостевой режим":"访客模式" },
+    ar: { "Гость":"ضيف", "Гостевой режим":"وضع الضيف" }
+  };
+  for (const [language, entries] of Object.entries(accountStateTranslations)) {
+    Object.assign(dictionaries[language], entries);
+  }
   let current = localStorage.getItem("nexora-language") || "ru";
   const originals = new WeakMap();
   const originalTitle = document.title;
