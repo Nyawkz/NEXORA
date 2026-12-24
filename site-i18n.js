@@ -304,8 +304,147 @@
     }
   };
 
+  const extraTranslations = {
+    en: {
+      "NEXORA — Игры. Без границ.":"NEXORA — Games without limits.",
+      "О NEXORA — Игры. Без границ.":"About NEXORA — Games without limits.",
+      "Аккаунт — NEXORA":"Account — NEXORA",
+      "Без границ.":"Without limits.","Мой аккаунт ↗":"My account ↗","О платформе":"About the platform",
+      "WINDOWS 10 / 11 · x64":"WINDOWS 10 / 11 · x64","Бесплатно":"Free",
+      "WELCOME TO NEXORA":"WELCOME TO NEXORA","NX / 001":"NX / 001",
+      "01 / О ПЛАТФОРМЕ":"01 / ABOUT THE PLATFORM","Больше, чем":"More than","просто лаунчер.":"just a launcher.",
+      "Игры и приложения в одном аккуратном пространстве.":"Games and apps in one organised space.",
+      "Быстрый доступ к тому, во что хочется играть.":"Quick access to what you want to play.",
+      "Платформа будет развиваться вместе с проектом.":"The platform will grow with the project.",
+      "02 / ВИЗУАЛЬНЫЙ ОБЗОР":"02 / VISUAL OVERVIEW","Посмотрите":"Take a closer","ближе.":"look.",
+      "SCREENSHOT 01":"SCREENSHOT 01","SCREENSHOT 02":"SCREENSHOT 02","SCREENSHOT 03":"SCREENSHOT 03",
+      "NEXORA / DOWNLOAD CENTER":"NEXORA / DOWNLOAD CENTER","уровень начинается здесь.":"level starts here.",
+      "WINDOWS 10 / 11":"WINDOWS 10 / 11","x64":"x64","LATEST STABLE RELEASE":"LATEST STABLE RELEASE",
+      "NEXORA.":"NEXORA.","Кнопка автоматически ведёт на последнюю опубликованную стабильную сборку.":"The button automatically links to the latest stable release.",
+      "Windows · x64 · Последняя версия":"Windows · x64 · Latest version","УСТАНОВЩИК · WINDOWS 10 / 11 · x64":"INSTALLER · WINDOWS 10 / 11 · x64",
+      "Все версии и история изменений ↗":"All versions and release notes ↗","Загрузи актуальный файл NEXORA Setup для Windows.":"Download the latest NEXORA Setup for Windows.",
+      "Запусти установщик и следуй инструкциям на экране.":"Run the installer and follow the on-screen instructions.",
+      "После установки приложение сможет получать обновления автоматически.":"After installation, the app can receive updates automatically.",
+      "Релизы ↗":"Releases ↗","Один аккаунт.":"One account.","Вся экосистема.":"The whole ecosystem.",
+      "Войди, чтобы продолжить работу с NEXORA.":"Sign in to continue using NEXORA.",
+      "Пароль":"Password","Войти в NEXORA":"Sign in to NEXORA","Продолжить с Google":"Continue with Google",
+      "Нет аккаунта?":"Don't have an account?","Создать аккаунт":"Create account","Забыли пароль?":"Forgot password?",
+      "Аккаунт активен. NEXORA для Windows на этом компьютере подключится автоматически.":"Your account is active. NEXORA for Windows on this computer will connect automatically.",
+      "Windows-приложение подключится автоматически, когда будет запущено на этом компьютере.":"The Windows app will connect automatically when launched on this computer.",
+      "Выйти из аккаунта":"Sign out","О платформе ↗":"About the platform ↗"
+    },
+    fr: {
+      "NEXORA — Игры. Без границ.":"NEXORA — Des jeux sans limites.",
+      "О NEXORA — Игры. Без границ.":"À propos de NEXORA — Des jeux sans limites.",
+      "Аккаунт — NEXORA":"Compte — NEXORA",
+      "Без границ.":"Sans limites.","Мой аккаунт ↗":"Mon compte ↗","О платформе":"À propos de la plateforme",
+      "Бесплатно":"Gratuit","WELCOME TO NEXORA":"BIENVENUE CHEZ NEXORA",
+      "01 / О ПЛАТФОРМЕ":"01 / À PROPOS","Больше, чем":"Bien plus qu'un","просто лаунчер.":"simple lanceur.",
+      "Игры и приложения в одном аккуратном пространстве.":"Jeux et applications réunis dans un espace clair.",
+      "Быстрый доступ к тому, во что хочется играть.":"Accède rapidement à tes jeux préférés.",
+      "Платформа будет развиваться вместе с проектом.":"La plateforme évoluera avec le projet.",
+      "02 / ВИЗУАЛЬНЫЙ ОБЗОР":"02 / APERÇU VISUEL","Посмотрите":"Regarde de","ближе.":"plus près.",
+      "NEXORA / DOWNLOAD CENTER":"NEXORA / CENTRE DE TÉLÉCHARGEMENT","уровень начинается здесь.":"niveau commence ici.",
+      "LATEST STABLE RELEASE":"DERNIÈRE VERSION STABLE","NEXORA.":"NEXORA.",
+      "Кнопка автоматически ведёт на последнюю опубликованную стабильную сборку.":"Le bouton mène automatiquement à la dernière version stable.",
+      "Windows · x64 · Последняя версия":"Windows · x64 · Dernière version","УСТАНОВЩИК · WINDOWS 10 / 11 · x64":"INSTALLATEUR · WINDOWS 10 / 11 · x64",
+      "Все версии и история изменений ↗":"Toutes les versions et notes ↗","Загрузи актуальный файл NEXORA Setup для Windows.":"Télécharge la dernière version de NEXORA Setup pour Windows.",
+      "Запусти установщик и следуй инструкциям на экране.":"Lance l'installateur et suis les instructions à l'écran.",
+      "После установки приложение сможет получать обновления автоматически.":"Après l'installation, l'application recevra les mises à jour automatiquement.",
+      "Релизы ↗":"Versions ↗","Один аккаунт.":"Un seul compte.","Вся экосистема.":"Tout un écosystème.",
+      "Войди, чтобы продолжить работу с NEXORA.":"Connecte-toi pour continuer avec NEXORA.",
+      "Пароль":"Mot de passe","Войти в NEXORA":"Se connecter à NEXORA","Продолжить с Google":"Continuer avec Google",
+      "Нет аккаунта?":"Pas encore de compte ?","Создать аккаунт":"Créer un compte","Забыли пароль?":"Mot de passe oublié ?",
+      "Аккаунт активен. NEXORA для Windows на этом компьютере подключится автоматически.":"Ton compte est actif. NEXORA pour Windows sur cet ordinateur se connectera automatiquement.",
+      "Windows-приложение подключится автоматически, когда будет запущено на этом компьютере.":"L'application Windows se connectera automatiquement lorsqu'elle sera lancée sur cet ordinateur.",
+      "Выйти из аккаунта":"Se déconnecter","О платформе ↗":"À propos de la plateforme ↗"
+    },
+    es: {
+      "NEXORA — Игры. Без границ.":"NEXORA — Juegos sin límites.",
+      "О NEXORA — Игры. Без границ.":"Acerca de NEXORA — Juegos sin límites.",
+      "Аккаунт — NEXORA":"Cuenta — NEXORA",
+      "Без границ.":"Sin límites.","Мой аккаунт ↗":"Mi cuenta ↗","О платформе":"Sobre la plataforma",
+      "Бесплатно":"Gratis","WELCOME TO NEXORA":"BIENVENIDO A NEXORA",
+      "01 / О ПЛАТФОРМЕ":"01 / SOBRE LA PLATAFORMA","Больше, чем":"Mucho más que","просто лаунчер.":"un lanzador.",
+      "Игры и приложения в одном аккуратном пространстве.":"Juegos y aplicaciones en un espacio ordenado.",
+      "Быстрый доступ к тому, во что хочется играть.":"Acceso rápido a lo que quieres jugar.",
+      "Платформа будет развиваться вместе с проектом.":"La plataforma crecerá junto con el proyecto.",
+      "02 / ВИЗУАЛЬНЫЙ ОБЗОР":"02 / VISTA VISUAL","Посмотрите":"Míralo más","ближе.":"de cerca.",
+      "NEXORA / DOWNLOAD CENTER":"NEXORA / CENTRO DE DESCARGAS","уровень начинается здесь.":"nivel empieza aquí.",
+      "LATEST STABLE RELEASE":"ÚLTIMA VERSIÓN ESTABLE","NEXORA.":"NEXORA.",
+      "Кнопка автоматически ведёт на последнюю опубликованную стабильную сборку.":"El botón te lleva automáticamente a la última versión estable publicada.",
+      "Windows · x64 · Последняя версия":"Windows · x64 · Última versión","УСТАНОВЩИК · WINDOWS 10 / 11 · x64":"INSTALADOR · WINDOWS 10 / 11 · x64",
+      "Все версии и история изменений ↗":"Todas las versiones y notas ↗","Загрузи актуальный файл NEXORA Setup для Windows.":"Descarga el archivo NEXORA Setup más reciente para Windows.",
+      "Запусти установщик и следуй инструкциям на экране.":"Ejecuta el instalador y sigue las instrucciones en pantalla.",
+      "После установки приложение сможет получать обновления автоматически.":"Después de instalarla, la aplicación recibirá actualizaciones automáticamente.",
+      "Релизы ↗":"Versiones ↗","Один аккаунт.":"Una cuenta.","Вся экосистема.":"Todo el ecosistema.",
+      "Войди, чтобы продолжить работу с NEXORA.":"Inicia sesión para continuar con NEXORA.",
+      "Пароль":"Contraseña","Войти в NEXORA":"Iniciar sesión en NEXORA","Продолжить с Google":"Continuar con Google",
+      "Нет аккаунта?":"¿No tienes cuenta?","Создать аккаунт":"Crear cuenta","Забыли пароль?":"¿Olvidaste tu contraseña?",
+      "Аккаунт активен. NEXORA для Windows на этом компьютере подключится автоматически.":"Tu cuenta está activa. NEXORA para Windows en este equipo se conectará automáticamente.",
+      "Windows-приложение подключится автоматически, когда будет запущено на этом компьютере.":"La aplicación de Windows se conectará automáticamente cuando se inicie en este equipo.",
+      "Выйти из аккаунта":"Cerrar sesión","О платформе ↗":"Sobre la plataforma ↗"
+    },
+    zh: {
+      "NEXORA — Игры. Без границ.":"NEXORA — 游戏，无限可能。",
+      "О NEXORA — Игры. Без границ.":"关于 NEXORA — 游戏，无限可能。",
+      "Аккаунт — NEXORA":"账户 — NEXORA",
+      "Без границ.":"无限可能。","Мой аккаунт ↗":"我的账户 ↗","О платформе":"关于平台",
+      "Бесплатно":"免费","WELCOME TO NEXORA":"欢迎来到 NEXORA",
+      "01 / О ПЛАТФОРМЕ":"01 / 关于平台","Больше, чем":"不只是","просто лаунчер.":"一个启动器。",
+      "Игры и приложения в одном аккуратном пространстве.":"在一个整洁的空间中管理游戏和应用。",
+      "Быстрый доступ к тому, во что хочется играть.":"快速进入你想玩的游戏。",
+      "Платформа будет развиваться вместе с проектом.":"平台将与项目一起持续成长。",
+      "02 / ВИЗУАЛЬНЫЙ ОБЗОР":"02 / 视觉概览","Посмотрите":"近距离","ближе.":"了解。",
+      "NEXORA / DOWNLOAD CENTER":"NEXORA / 下载中心","уровень начинается здесь.":"阶段从这里开始。",
+      "LATEST STABLE RELEASE":"最新稳定版本","NEXORA.":"NEXORA。",
+      "Кнопка автоматически ведёт на последнюю опубликованную стабильную сборку.":"按钮将自动跳转到最新发布的稳定版本。",
+      "Windows · x64 · Последняя версия":"Windows · x64 · 最新版本","УСТАНОВЩИК · WINDOWS 10 / 11 · x64":"安装程序 · WINDOWS 10 / 11 · x64",
+      "Все версии и история изменений ↗":"所有版本与更新日志 ↗","Загрузи актуальный файл NEXORA Setup для Windows.":"下载最新的 Windows 版 NEXORA 安装程序。",
+      "Запусти установщик и следуй инструкциям на экране.":"运行安装程序并按照屏幕提示操作。",
+      "После установки приложение сможет получать обновления автоматически.":"安装后，应用可以自动接收更新。",
+      "Релизы ↗":"版本 ↗","Один аккаунт.":"一个账户。","Вся экосистема.":"整个生态系统。",
+      "Войди, чтобы продолжить работу с NEXORA.":"登录以继续使用 NEXORA。",
+      "Пароль":"密码","Войти в NEXORA":"登录 NEXORA","Продолжить с Google":"使用 Google 继续",
+      "Нет аккаунта?":"还没有账户？","Создать аккаунт":"创建账户","Забыли пароль?":"忘记密码？",
+      "Аккаунт активен. NEXORA для Windows на этом компьютере подключится автоматически.":"账户已激活。此电脑上的 NEXORA Windows 应用将自动连接。",
+      "Windows-приложение подключится автоматически, когда будет запущено на этом компьютере.":"在此电脑启动 Windows 应用时，它将自动连接。",
+      "Выйти из аккаунта":"退出账户","О платформе ↗":"关于平台 ↗"
+    },
+    ar: {
+      "NEXORA — Игры. Без границ.":"NEXORA — ألعاب بلا حدود.",
+      "О NEXORA — Игры. Без границ.":"حول NEXORA — ألعاب بلا حدود.",
+      "Аккаунт — NEXORA":"الحساب — NEXORA",
+      "Без границ.":"بلا حدود.","Мой аккаунт ↗":"حسابي ↗","О платформе":"حول المنصة",
+      "Бесплатно":"مجانًا","WELCOME TO NEXORA":"مرحبًا بك في NEXORA",
+      "01 / О ПЛАТФОРМЕ":"01 / حول المنصة","Больше, чем":"أكثر من","просто лаунчер.":"مجرد مشغّل.",
+      "Игры и приложения в одном аккуратном пространстве.":"الألعاب والتطبيقات في مساحة منظمة واحدة.",
+      "Быстрый доступ к тому, во что хочется играть.":"وصول سريع إلى الألعاب التي تريدها.",
+      "Платформа будет развиваться вместе с проектом.":"ستتطور المنصة مع المشروع.",
+      "02 / ВИЗУАЛЬНЫЙ ОБЗОР":"02 / نظرة مرئية","Посмотрите":"ألقِ نظرة","ближе.":"عن قرب.",
+      "NEXORA / DOWNLOAD CENTER":"NEXORA / مركز التنزيل","уровень начинается здесь.":"يبدأ مستواك هنا.",
+      "LATEST STABLE RELEASE":"أحدث إصدار مستقر","NEXORA.":"NEXORA.",
+      "Кнопка автоматически ведёт на последнюю опубликованную стабильную сборку.":"ينقلك الزر تلقائيًا إلى أحدث إصدار مستقر منشور.",
+      "Windows · x64 · Последняя версия":"Windows · x64 · أحدث إصدار","УСТАНОВЩИК · WINDOWS 10 / 11 · x64":"أداة التثبيت · WINDOWS 10 / 11 · x64",
+      "Все версии и история изменений ↗":"كل الإصدارات وسجل التغييرات ↗","Загрузи актуальный файл NEXORA Setup для Windows.":"نزّل أحدث ملف NEXORA Setup لنظام Windows.",
+      "Запусти установщик и следуй инструкциям на экране.":"شغّل أداة التثبيت واتبع التعليمات على الشاشة.",
+      "После установки приложение сможет получать обновления автоматически.":"بعد التثبيت، سيتمكن التطبيق من تلقي التحديثات تلقائيًا.",
+      "Релизы ↗":"الإصدارات ↗","Один аккаунт.":"حساب واحد.","Вся экосистема.":"النظام البيئي بأكمله.",
+      "Войди, чтобы продолжить работу с NEXORA.":"سجّل الدخول لمتابعة استخدام NEXORA.",
+      "Пароль":"كلمة المرور","Войти в NEXORA":"تسجيل الدخول إلى NEXORA","Продолжить с Google":"المتابعة باستخدام Google",
+      "Нет аккаунта?":"ليس لديك حساب؟","Создать аккаунт":"إنشاء حساب","Забыли пароль?":"هل نسيت كلمة المرور؟",
+      "Аккаунт активен. NEXORA для Windows на этом компьютере подключится автоматически.":"حسابك نشط. سيتصل تطبيق NEXORA لنظام Windows على هذا الكمبيوتر تلقائيًا.",
+      "Windows-приложение подключится автоматически, когда будет запущено на этом компьютере.":"سيتصل تطبيق Windows تلقائيًا عند تشغيله على هذا الكمبيوتر.",
+      "Выйти из аккаунта":"تسجيل الخروج","О платформе ↗":"حول المنصة ↗"
+    }
+  };
+  for (const [language, entries] of Object.entries(extraTranslations)) {
+    Object.assign(dictionaries[language], entries);
+  }
+
   let current = localStorage.getItem("nexora-language") || "ru";
   const originals = new WeakMap();
+  const originalTitle = document.title;
   const t = value => current === "ru" ? value : (dictionaries[current]?.[value] || value);
 
   function translateDom() {
@@ -338,7 +477,7 @@
     if (picker) picker.value = current;
     if (current === "ar") document.body.classList.add("is-rtl");
     else document.body.classList.remove("is-rtl");
-    document.title = t(document.title.replace(" — ", " — "));
+    document.title = t(originalTitle);
   }
 
   function setLanguage(language) {
