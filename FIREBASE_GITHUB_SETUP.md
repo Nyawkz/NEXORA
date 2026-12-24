@@ -40,3 +40,15 @@ After registering the GitHub App, we need its App ID and slug, Client ID and Cli
 Push to `main`, then wait for the Deploy NEXORA website GitHub Actions workflow to finish. Verify the Library and Developer pages at the public site.
 
 The frontend remains read-only for ownership and project records until the trusted backend is configured.
+
+## Cloudflare GitHub App bridge
+
+The Worker implementation is in `workers/github-app/`. Follow its README:
+
+1. Create a Cloudflare D1 database and replace the placeholder ID in `workers/github-app/wrangler.toml`.
+2. Apply `workers/github-app/schema.sql`.
+3. Register a GitHub App with Metadata and Contents read-only permissions, install it only on selected repositories, and set its Setup URL to the Worker `/github/callback` endpoint.
+4. Add `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, and `GITHUB_APP_PRIVATE_KEY` as Worker secrets.
+5. Deploy the Worker and set its public URL in `github-api-config.js`.
+
+The Worker verifies Firebase ID tokens and generates GitHub installation tokens on the server. It never sends installation tokens or private keys to the browser.
