@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0912">
+  <meta name="description" content="Вход и регистрация аккаунта NEXORA.">
+  <title>Аккаунт — NEXORA</title>
+  <link rel="icon" href="../assets/nexora-mark.svg" type="image/svg+xml">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand-lockup" href="../" aria-label="NEXORA — главная"><img src="../assets/nexora-mark.svg" alt="" width="42" height="42"><span>NEXORA</span></a>
+    <nav class="route-nav" aria-label="Основная навигация"><a  href="../">Главная</a><a  href="../about/">О NEXORA</a><a  href="../download/">Скачать</a><a class="active" aria-current="page" href="../account/">Аккаунт</a></nav>
+  </header>
+  <main class="account-main">
+    <div class="account-heading">
+      <span class="eyebrow">YOUR NEXORA ID</span>
+      <h1>Один аккаунт.<br><span>Вся экосистема.</span></h1>
+      <p>Войди или создай аккаунт NEXORA. Этот же аккаунт будет использоваться в приложении для Windows.</p>
+    </div>
+    <section class="account-card" id="auth-panel">
+      <div id="auth-form-panel">
+        <h2 id="form-title">С возвращением</h2>
+        <p class="muted" id="form-description">Войди, чтобы продолжить работу с NEXORA.</p>
+        <form class="account-form" id="email-form">
+          <label>Электронная почта<input id="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>
+          <label>Пароль<input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="Не менее 6 символов" required></label>
+          <button class="account-button" id="email-submit" type="submit">Войти в NEXORA</button>
+        </form>
+        <div class="account-divider">ИЛИ</div>
+        <button class="account-button secondary" id="google-button" type="button">Продолжить с Google</button>
+        <p class="account-message" id="auth-message" role="status" aria-live="polite"></p>
+        <div class="account-switch"><span id="switch-copy">Нет аккаунта?</span><button id="switch-mode" type="button">Создать аккаунт</button></div>
+        <div class="account-switch"><button id="reset-password" type="button">Забыли пароль?</button></div>
+      </div>
+      <div class="account-user" id="user-panel">
+        <div class="account-avatar" id="user-avatar">N</div>
+        <h2>Ты в NEXORA</h2>
+        <p id="user-email"></p>
+        <p class="muted">Аккаунт активен. Используй те же данные для входа в приложение Windows.</p>
+        <button class="account-button secondary" id="logout-button" type="button">Выйти из аккаунта</button>
+      </div>
+    </section>
+    <p class="account-footnote">Авторизация работает через Firebase Authentication. Пароль обрабатывается Firebase и не сохраняется на сайте NEXORA.</p>
+  </main>
+  <footer class="site-footer"><span>© 2026 NEXORA</span><span>Игры — это только начало.</span><a href="../about/">О платформе ↗</a></footer>
+  <script type="module" src="../auth.js"></script>
+  <script>if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("../sw.js", {scope:"../"}).catch(() => {}));</script>
+</body>
+</html>
