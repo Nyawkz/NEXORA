@@ -112,7 +112,7 @@ body.is-rtl .account-form label{text-align:right}
   .route-nav{gap:clamp(7px,2vw,12px);font-size:7px;letter-spacing:0}
   .site-header-tools{gap:5px}
   .language-picker{max-width:70px;padding:8px 18px 8px 7px;font-size:8px}
-  .site-session-chip{display:none!important}
+  .site-session-chip{display:inline-flex!important;max-width:70px;padding:7px 8px;font-size:7px}
   .site-welcome{align-items:flex-start;gap:9px;padding:12px}
   .site-welcome strong{font-size:12px}
   .site-welcome small{font-size:9px}
@@ -122,6 +122,7 @@ body.is-rtl .account-form label{text-align:right}
   .brand-lockup img{width:25px;height:25px}
   .route-nav{gap:6px;font-size:6px}
   .language-picker{max-width:58px;font-size:7px}
+  .site-session-chip{max-width:58px;padding:6px 6px;font-size:6px}
 }
 @media(prefers-reduced-motion:reduce){
   .portal-mark,.portal-glow,.site-welcome,.site-session-chip{animation:none!important}
