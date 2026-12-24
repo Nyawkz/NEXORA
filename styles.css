@@ -256,3 +256,6 @@ body:has(.developer-main),body:has(.account-main){background:
 @keyframes nexora-sheen{0%,55%{left:-45%}85%,100%{left:125%}}
 @keyframes nexora-pulse{0%,100%{opacity:1}50%{opacity:.55}}
 @media(prefers-reduced-motion:reduce){.developer-main:before,.developer-main:after,.developer-connect-card:before,.integration-status.connected:before{animation:none!important}.developer-connect-card,.github-mark,.integration-lock,.developer-roadmap article,.developer-project-card,.github-repository-card,.account-button{transition:none!important}}
+
+/* Branded identity marks for the NEXORA app and GitHub integration */
+.github-mark{padding:10px;box-sizing:border-box}.github-mark img{display:block;width:100%;height:100%;object-fit:contain}.github-connect-button,.account-github-button{display:inline-flex;align-items:center;justify-content:center;gap:10px}.github-connect-button img,.account-github-button img{width:19px;height:19px;object-fit:contain}.github-connect-button img{width:21px;height:21px}.developer-kicker{display:flex;align-items:center;gap:8px}.service-mini-mark{width:13px;height:13px;object-fit:contain;opacity:.9}
