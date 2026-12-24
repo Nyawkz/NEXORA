@@ -45,3 +45,32 @@
   .route-nav{margin-left:auto;gap:clamp(10px,3vw,18px);font-size:8px;letter-spacing:.04em}
 }
 @media(max-width:360px){.route-nav{gap:8px;font-size:7px}.brand-lockup img{width:26px;height:26px}}
+
+/* NEXORA account */
+.account-main{width:min(100% - 40px,1040px);margin:clamp(42px,8vh,90px) auto 90px}
+.account-heading{max-width:680px;margin:0 auto 30px;text-align:center}
+.account-heading .eyebrow{font:10px "DM Mono",monospace;letter-spacing:.2em;color:#ad91f3}
+.account-heading h1{font-size:clamp(32px,6vw,54px);line-height:1.05;margin:14px 0}
+.account-heading p{color:#a99fbd;line-height:1.7}
+.account-card{max-width:480px;margin:auto;padding:clamp(22px,5vw,36px);border:1px solid #342747;border-radius:22px;background:linear-gradient(145deg,#191326,#100d18);box-shadow:0 25px 80px #0005}
+.account-card h2{margin:0 0 7px;font-size:23px}
+.account-card .muted{color:#9e93b1;font-size:13px;line-height:1.6}
+.account-form{display:grid;gap:12px;margin-top:24px}
+.account-form label{display:grid;gap:7px;color:#c9bfd9;font-size:12px}
+.account-form input{width:100%;box-sizing:border-box;padding:13px 14px;border:1px solid #403451;border-radius:10px;background:#100d18;color:#f5f0ff;font:14px inherit;outline:none}
+.account-form input:focus{border-color:#9c7ae9;box-shadow:0 0 0 3px #8b65dc22}
+.account-button{width:100%;border:1px solid #8e6ce0;border-radius:10px;padding:13px 16px;background:#8057e8;color:white;font:600 13px inherit;cursor:pointer}
+.account-button.secondary{background:#211a30;border-color:#44365d}
+.account-button:disabled{opacity:.55;cursor:wait}
+.account-divider{display:flex;align-items:center;gap:12px;margin:17px 0;color:#7f748f;font:9px "DM Mono",monospace;letter-spacing:.14em}
+.account-divider:before,.account-divider:after{content:"";height:1px;flex:1;background:#342a48}
+.account-message{min-height:20px;margin-top:15px;color:#a99fbd;font-size:12px;line-height:1.5;text-align:center}
+.account-message.error{color:#ff9baf}.account-message.success{color:#a8e8c2}
+.account-switch{display:flex;justify-content:center;gap:6px;margin-top:18px;color:#a99fbd;font-size:12px}
+.account-switch button,.account-link{border:0;background:none;color:#b69aff;font:inherit;cursor:pointer;text-decoration:none}
+.account-user{display:none;text-align:center}.account-user.is-visible{display:block}
+.account-avatar{width:62px;height:62px;display:grid;place-items:center;margin:0 auto 18px;border-radius:50%;background:#342454;color:#d9c9ff;font-size:25px;font-weight:700}
+.account-user p{color:#a99fbd;overflow-wrap:anywhere}
+.account-footnote{max-width:480px;margin:18px auto 0;color:#766c85;font-size:10px;line-height:1.6;text-align:center}
+@media(max-width:760px){.account-main{margin-top:42px}.route-nav{gap:clamp(7px,2.4vw,14px);font-size:7px}.route-nav a{padding:9px 0}}
+@media(max-width:360px){.route-nav{gap:6px;font-size:6px}}
