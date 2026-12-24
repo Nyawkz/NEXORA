@@ -1,4 +1,4 @@
-const CACHE_VERSION = "nexora-web-v10";
+const CACHE_VERSION = "nexora-web-v11";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -22,7 +22,9 @@ const APP_SHELL = [
   "./styles.css",
   "./app.js",
   "./manifest.json",
-  "./assets/nexora-mark.svg"
+  "./assets/nexora-mark.svg",
+  "./assets/github-mark.svg",
+  "./assets/nexora-app-icon.svg"
 ];
 
 self.addEventListener("install", event => {
