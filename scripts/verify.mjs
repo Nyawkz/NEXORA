@@ -1,4 +1,5 @@
 import { access, readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 
 const required = [
   "index.html", "about/index.html", "download/index.html", "library/index.html", "developers/index.html",
@@ -98,3 +99,10 @@ if (!firestoreRules.includes('request.auth.uid == userId') || !firestoreRules.in
 }
 if (!workerSource.includes("securetoken@system.gserviceaccount.com") || !workerSource.includes("/github/install") || !workerSource.includes("/github/repos") || !workerSource.includes("GITHUB_APP_PRIVATE_KEY")) throw new Error("Missing secure GitHub App bridge endpoints or Firebase token verification.");
 console.log("NEXORA library, developer hub, GitHub OAuth and GitHub App bridge validation passed.");
+
+for (const file of ["auth.js", "firebase-client.js", "site-session.js", "library.js", "developers.js", "github-api-config.js", "workers/github-app/src/index.js", "site-i18n.js"]) {
+  const source = await readFile(file, "utf8");
+  const check = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: source, encoding: "utf8" });
+  if (check.status !== 0) throw new Error(`JavaScript syntax check failed for ${file}: ${check.stderr || check.stdout}`);
+}
+console.log("NEXORA frontend and GitHub Worker JavaScript syntax checks passed.");
