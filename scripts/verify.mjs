@@ -84,7 +84,7 @@ for (const marker of ['href="./library/"', 'href="./developers/"']) {
 for (const marker of ['id="library-state"', 'id="library-grid"', 'type="module"']) {
   if (!libraryPage.includes(marker)) throw new Error(`Missing library interface: ${marker}`);
 }
-for (const marker of ['id="github-connect"', 'id="github-status"', 'id="developer-projects", 'id="github-app-install"', 'id="github-repositories"'', 'type="module"']) {
+for (const marker of ['id="github-connect"', 'id="github-status"', 'id="developer-projects"', 'id="github-app-install"', 'id="github-repositories"', 'type="module"']) {
   if (!developersPage.includes(marker)) throw new Error(`Missing developer interface: ${marker}`);
 }
 if (!librarySource.includes('onSnapshot') || !librarySource.includes('users",user.uid,"library')) {
