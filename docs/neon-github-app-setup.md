@@ -35,6 +35,7 @@ Do not change the Setup URL before the website change is live: the callback retu
 - `GET /github/setup` — GitHub App installation callback.
 - `GET /github/repositories` — Firebase ID token and signed connection token required.
 - `POST /github/game-metadata` — Firebase ID token and signed connection token required.
+- `POST /github/game-build` — Firebase ID token and signed connection token required; uploads a build up to 250 MiB to Neon Object Storage and writes `.nexora/releases.json`.
 - `GET /health` — health check.
 
 The function validates Firebase ID tokens against Google's published Secure Token certificates. Installation state and connection claims are HMAC-signed; no private key or GitHub installation token is sent to the browser. The browser stores only the signed, user-bound connection token in localStorage. The token expires after 90 days and can be renewed by reinstalling/reconnecting the GitHub App.
