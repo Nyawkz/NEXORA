@@ -1,12 +1,51 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090812"><meta name="description" content="Публикация и управление игровыми проектами в NEXORA."><title>Для разработчиков — NEXORA</title><link rel="icon" href="../assets/nexora-mark.svg" type="image/svg+xml"><link rel="manifest" href="../manifest.json"><link rel="stylesheet" href="../styles.css"></head>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090812">
+  <meta name="description" content="Инструменты и информация для разработчиков NEXORA.">
+  <title>Для разработчиков — NEXORA</title>
+  <link rel="icon" href="../assets/nexora-mark.svg" type="image/svg+xml">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="stylesheet" href="../styles.css">
+</head>
 <body>
-<header class="site-header"><a class="brand-lockup" href="../" aria-label="NEXORA — главная"><img src="../assets/nexora-mark.svg" alt="" width="42" height="42"><span>NEXORA</span></a><nav class="route-nav" aria-label="Основная навигация"><a href="../">Главная</a><a href="../about/">О NEXORA</a><a href="../library/">Библиотека</a><a class="active" aria-current="page" href="./">Для разработчиков</a><a href="../download/">Скачать</a><a href="../account/">Аккаунт</a></nav><div class="site-header-tools"><span class="site-session-chip" id="site-session-chip" hidden></span><select class="language-picker" id="language-picker" aria-label="Язык интерфейса"><option value="ru">Русский</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="zh">中文</option><option value="ar">العربية</option></select></div></header>
-<main class="workspace-main developer-main"><section class="workspace-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span> NEXORA CREATOR SPACE</p><h1>Для <span>разработчиков.</span></h1><p>Все инструменты публикации и управления играми собраны здесь. Публикация проекта не добавляет его в твою личную библиотеку.</p></div><a class="workspace-secondary-link" href="../library/">Моя библиотека ↗</a></section>
-<section class="developer-connect-card"><div class="integration-brand" aria-label="NEXORA и GitHub"><img class="integration-app-icon" src="../assets/nexora-app-icon.svg" alt=""><span class="integration-provider-icon"><img src="../assets/github-mark.svg" alt=""></span></div><div class="github-connect-copy"><span class="developer-kicker"><img class="service-mini-mark" src="../assets/github-mark.svg" alt=""> SOURCE CONTROL</span><h2>Подключение GitHub</h2><p>Привяжи GitHub к аккаунту NEXORA. Это первый шаг к импорту репозиториев и автоматической публикации сборок.</p><div id="github-status" class="integration-status" role="status" aria-live="polite">Проверяем авторизацию…</div></div><button id="github-connect" class="account-button github-connect-button" type="button" disabled><img src="../assets/github-mark.svg" alt=""><span>Подключить GitHub</span></button></section>
-<section class="integration-next"><div><span class="developer-kicker">REPOSITORY ACCESS</span><h2>Доступ к репозиториям</h2><p>Для безопасного выбора конкретных репозиториев NEXORA будет использовать GitHub App с ограниченными правами, а не запрашивать полный доступ ко всем репозиториям.</p></div><div class="integration-lock"><span>01</span><strong>GitHub App ещё не зарегистрирован</strong><small>После создания приложения добавим установку, список репозиториев и импорт проекта.</small></div>
-<div class="github-app-actions"><button id="github-app-install" class="account-button secondary" type="button" disabled>Установить GitHub App</button><p id="github-repo-status" class="integration-status" role="status" aria-live="polite">Сервер интеграции ещё не настроен.</p></div>
-<div id="github-repositories" class="github-repositories" aria-live="polite"></div></section>
-<section class="developer-project-section"><div class="developer-section-heading"><div><span class="developer-kicker">PUBLISHING WORKSPACE</span><h2>Мои игровые проекты</h2></div><a id="add-game-button" class="account-button primary" href="./add/">＋ Добавить игру</a></div><div id="developer-projects" class="developer-projects"><div class="workspace-state compact"><div class="state-symbol">◇</div><h3>Ожидание аккаунта</h3><p>Войди в NEXORA, чтобы загрузить свои проекты.</p></div></div></section>
-<section class="developer-roadmap"><article><span>01</span><h3>Создание страницы игры</h3><p>Название, описание, обложка, жанр и системные требования.</p></article><article><span>02</span><h3>Загрузка сборок</h3><p>Загрузка игровых файлов, контроль версий и каналы релизов.</p></article><article><span>03</span><h3>Публикация</h3><p>Проверка проекта и выпуск игры в каталог NEXORA.</p></article></section></main>
-<footer class="site-footer"><span>© 2026 NEXORA</span><span>Creator Space</span><a href="https://github.com/Nyawkz/nexora" target="_blank" rel="noreferrer">GitHub ↗</a></footer><script src="../site-i18n.js"></script><script type="module" src="../site-session.js"></script><script type="module" src="../developers.js"></script><script>if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("../sw.js", {scope:"../"}).catch(() => {}));</script></body></html>
+<header class="site-header">
+  <a class="brand-lockup" href="../" aria-label="NEXORA — главная"><img src="../assets/nexora-mark.svg" alt="" width="42" height="42"><span>NEXORA</span></a>
+  <nav class="route-nav" aria-label="Основная навигация">
+    <a href="../">Главная</a><a href="../about/">О NEXORA</a><a href="../library/">Библиотека</a><a class="active" aria-current="page" href="./">Для разработчиков</a><a href="../download/">Скачать</a><a href="../account/">Аккаунт</a>
+  </nav>
+  <div class="site-header-tools"><span class="site-session-chip" id="site-session-chip" hidden></span><select class="language-picker" id="language-picker" aria-label="Язык интерфейса"><option value="ru">Русский</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="zh">中文</option><option value="ar">العربية</option></select></div>
+</header>
+<main class="workspace-main developer-main">
+  <section class="workspace-heading">
+    <div><p class="eyebrow"><span class="eyebrow-line"></span> NEXORA DEVELOPER SPACE</p><h1>Для <span>разработчиков.</span></h1><p>Инструменты публикации и интеграции игровых проектов NEXORA.</p></div>
+    <a class="workspace-secondary-link" href="../library/">Моя библиотека ↗</a>
+  </section>
+  <section class="developer-connect-card">
+    <div class="integration-brand" aria-label="NEXORA и GitHub">
+      <img class="integration-app-icon" src="../assets/nexora-app-icon.svg" alt="">
+      <span class="integration-provider-icon"><img src="../assets/github-mark.svg" alt=""></span>
+    </div>
+    <div class="github-connect-copy">
+      <span class="developer-kicker"><img class="service-mini-mark" src="../assets/github-mark.svg" alt=""> SOURCE CONTROL</span>
+      <h2>Подключение GitHub</h2>
+      <p>Привяжи GitHub к аккаунту NEXORA. Это позволит подтвердить связь профиля NEXORA с твоим GitHub-аккаунтом.</p>
+      <div id="github-status" class="integration-status" role="status" aria-live="polite">Проверяем авторизацию…</div>
+    </div>
+    <button id="github-connect" class="account-button github-connect-button" type="button" disabled><img src="../assets/github-mark.svg" alt=""><span>Подключить GitHub</span></button>
+  </section>
+  <section class="developer-roadmap">
+    <article><span>01</span><h3>Подготовка проекта</h3><p>Структура репозитория, описание игры и необходимые материалы.</p></article>
+    <article><span>02</span><h3>Сборка игры</h3><p>Подготовка полного игрового пакета со всеми зависимостями и ресурсами.</p></article>
+    <article><span>03</span><h3>Публикация</h3><p>Инструменты публикации игр появятся в следующих версиях NEXORA.</p></article>
+  </section>
+</main>
+<footer class="site-footer"><span>© 2026 NEXORA</span><span>Developer Space</span><a href="https://github.com/Nyawkz/NEXORA" target="_blank" rel="noreferrer">GitHub ↗</a></footer>
+<script src="../site-i18n.js"></script>
+<script type="module" src="../site-session.js"></script>
+<script type="module" src="../developers.js"></script>
+<script>if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("../sw.js", {scope:"../"}).catch(() => {}));</script>
+</body>
+</html>
