@@ -4,6 +4,6 @@
   "private": true,
   "description": "NEXORA official website",
   "scripts": {
-    "build": "node scripts/verify.mjs && node scripts/security-check.mjs"
+    "build": "node scripts/verify.mjs && node scripts/security-check.mjs && node --check neon/functions/nexoraapi/index.mjs && node --input-type=module --check < developers.js"
   }
 }

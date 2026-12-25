@@ -6,7 +6,8 @@ const required = [
   "styles.css", "app.js", "manifest.json", "sw.js", ".nojekyll",
   "assets/nexora-mark.svg", "assets/nexora-app-icon.svg", "assets/github-mark.svg", "package-lock.json",
   "firebase-client.js", "site-i18n.js", "site-session.js", "library.js", "developers.js", "firestore.rules",
-  "firebase.json", ".firebaserc", "functions/package.json", "functions/index.js", "GITHUB_APP_BRIDGE_SETUP.md"
+  "firebase.json", ".firebaserc", "neon/functions/nexoraapi/index.mjs", "docs/neon-github-app-setup.md",
+  ".github/workflows/neon-api-check.yml"
 ];
 for (const file of required) await access(file);
 
@@ -40,14 +41,14 @@ const firebaseSource = await readFile("firebase-client.js", "utf8");
 for (const marker of ['href="./"', 'id="email-form"', 'id="google-button"', 'type="module"']) {
   if (!account.includes(marker)) throw new Error(`Missing account page element: ${marker}`);
 }
-for (const marker of ['createUserWithEmailAndPassword', 'signInWithEmailAndPassword', 'signInWithPopup', 'sendPasswordResetEmail']) {
+for (const marker of ["createUserWithEmailAndPassword", "signInWithEmailAndPassword", "signInWithPopup", "sendPasswordResetEmail"]) {
   if (!authSource.includes(marker)) throw new Error(`Missing Firebase auth feature: ${marker}`);
 }
 console.log("NEXORA Firebase account validation passed.");
 
-if (!authSource.includes('http://127.0.0.1:43821') ||
-    !authSource.includes('X-Nexora-Challenge') ||
-    !authSource.includes('stsTokenManager')) {
+if (!authSource.includes("http://127.0.0.1:43821") ||
+    !authSource.includes("X-Nexora-Challenge") ||
+    !authSource.includes("stsTokenManager")) {
   throw new Error("Missing secure local Windows session handoff.");
 }
 if (!account.includes('id="desktop-sync-status"')) {
@@ -56,19 +57,19 @@ if (!account.includes('id="desktop-sync-status"')) {
 if (account.includes('id="windows-password-panel"') || account.includes('id="set-windows-password"')) {
   throw new Error("The signed-in account page must not ask users to set a Windows password.");
 }
-if (!account.includes('id="language-picker"') || !i18nSource.includes('zh:') || !i18nSource.includes('ar:')) {
+if (!account.includes('id="language-picker"') || !i18nSource.includes("zh:") || !i18nSource.includes("ar:")) {
   throw new Error("Missing six-language website selector.");
 }
-if (!sessionSource.includes('onAuthStateChanged') || !sessionSource.includes('site-session-chip')) {
+if (!sessionSource.includes("onAuthStateChanged") || !sessionSource.includes("site-session-chip")) {
   throw new Error("Missing shared signed-in website state.");
 }
-if (!firebaseSource.includes('export const auth')) {
+if (!firebaseSource.includes("export const auth")) {
   throw new Error("Missing shared Firebase client.");
 }
 for (const page of [root, about, download]) {
   if (!page.includes('id="language-picker"') ||
       !page.includes('id="site-session-chip"') ||
-      !page.includes('site-session.js')) {
+      !page.includes("site-session.js")) {
     throw new Error("A public page is missing the language selector or account state UI.");
   }
 }
@@ -86,49 +87,40 @@ for (const marker of ['href="./library/"', 'href="./developers/"']) {
 for (const marker of ['id="library-state"', 'id="library-grid"', 'type="module"']) {
   if (!libraryPage.includes(marker)) throw new Error(`Missing library interface: ${marker}`);
 }
-for (const marker of ['id="github-connect"', 'id="github-status"', 'type="module"']) {
-  if (!developersPage.includes(marker)) throw new Error(`Missing developer GitHub-link interface: ${marker}`);
+for (const marker of ['id="github-connect"', 'id="github-status"', 'id="github-app-install"', 'id="github-game-save"', 'type="module"']) {
+  if (!developersPage.includes(marker)) throw new Error(`Missing developer interface: ${marker}`);
 }
 if (!librarySource.includes("onSnapshot") || !librarySource.includes('users",user.uid,"library')) {
   throw new Error("Library must load account-owned games from Firestore.");
 }
 if (!developersSource.includes("linkWithPopup") || !developersSource.includes("GithubAuthProvider") ||
     !authSource.includes("linkWithPopup") || developersSource.includes("GITHUB_API_BASE")) {
-  throw new Error("Developer hub must support GitHub OAuth linking without a server bridge.");
+  throw new Error("Developer hub must support Firebase GitHub OAuth linking.");
 }
 if (!firestoreRules.includes("request.auth.uid == userId") || !firestoreRules.includes("allow create, update, delete: if false")) {
   throw new Error("Firestore ownership rules must restrict reads to the owner and prevent client-side grants.");
 }
 console.log("NEXORA library, developer hub and GitHub OAuth validation passed.");
 
-const firebaseConfigFile = JSON.parse(await readFile("firebase.json", "utf8"));
 const firebaseProject = JSON.parse(await readFile(".firebaserc", "utf8"));
-const functionsPackage = JSON.parse(await readFile("functions/package.json", "utf8"));
-const githubBridge = await readFile("functions/index.js", "utf8");
-const githubBridgeGuide = await readFile("GITHUB_APP_BRIDGE_SETUP.md", "utf8");
-if (firebaseConfigFile.functions?.source !== "functions" || firebaseConfigFile.functions?.runtime !== "nodejs22") {
-  throw new Error("Firebase Functions must use the functions directory and Node.js 22.");
-}
 if (firebaseProject.projects?.default !== "nexora-15a7f") throw new Error("Firebase CLI default project must be NEXORA.");
-if (!functionsPackage.dependencies?.["firebase-admin"] || !functionsPackage.dependencies?.["firebase-functions"]) {
-  throw new Error("GitHub App backend dependencies are missing.");
-}
-for (const marker of ["createGitHubAppInstallUrl", "listGitHubAppRepositories", "saveGitHubGameMetadata", "githubAppSetup", "GITHUB_APP_PRIVATE_KEY", "githubAppInstallStates"]) {
-  if (!githubBridge.includes(marker)) throw new Error("Missing GitHub App backend feature: " + marker);
-}
-for (const marker of ["Contents: Read and write", "GITHUB_APP_ID", "GITHUB_APP_PRIVATE_KEY", "GITHUB_APP_SLUG", ".nexora/game.json"]) {
-  if (!githubBridgeGuide.includes(marker)) throw new Error("Missing GitHub App setup documentation: " + marker);
-}
-if (!developersSource.includes("httpsCallable") || !developersSource.includes("saveGitHubGameMetadata") ||
-    !developersPage.includes('id="github-app-install"') || !developersPage.includes('id="github-game-save"')) {
-  throw new Error("Developer UI is missing GitHub App installation or metadata management.");
-}
-console.log("NEXORA GitHub App backend and developer UI validation passed.");
 
+const neonFunction = await readFile("neon/functions/nexoraapi/index.mjs", "utf8");
+const neonGuide = await readFile("docs/neon-github-app-setup.md", "utf8");
+for (const marker of ['"/health"', '"/github/install-url"', '"/github/setup"', '"/github/repositories"', '"/github/game-metadata"', "GITHUB_APP_PRIVATE_KEY", "NEXORA_SIGNING_SECRET"]) {
+  if (!neonFunction.includes(marker)) throw new Error("Missing Neon GitHub App API feature or secret: " + marker);
+}
+for (const marker of ["GITHUB_APP_ID", "GITHUB_APP_PRIVATE_KEY", "GITHUB_APP_SLUG", ".nexora/game.json", "github/setup"]) {
+  if (!neonGuide.includes(marker)) throw new Error("Missing Neon GitHub App setup documentation: " + marker);
+}
+for (const marker of ["API_URL", "/github/install-url", "/github/repositories", "/github/game-metadata", "X-Nexora-Connection", "nexoraGithubAppConnection"]) {
+  if (!developersSource.includes(marker)) throw new Error("Developer UI is missing Neon API integration: " + marker);
+}
+console.log("NEXORA Neon GitHub App backend and developer UI validation passed.");
 
-for (const file of ["auth.js", "firebase-client.js", "site-session.js", "library.js", "developers.js", "site-i18n.js", "functions/index.js"]) {
+for (const file of ["auth.js", "firebase-client.js", "site-session.js", "library.js", "developers.js", "site-i18n.js", "neon/functions/nexoraapi/index.mjs"]) {
   const source = await readFile(file, "utf8");
   const check = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: source, encoding: "utf8" });
   if (check.status !== 0) throw new Error(`JavaScript syntax check failed for ${file}: ${check.stderr || check.stdout}`);
 }
-console.log("NEXORA frontend JavaScript syntax checks passed.");
+console.log("NEXORA frontend and Neon API JavaScript syntax checks passed.");
