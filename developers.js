@@ -1,8 +1,7 @@
-import { onAuthStateChanged, GithubAuthProvider, linkWithPopup } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-functions.js";
 import { auth } from "./firebase-client.js";
 
-const button = document.querySelector("#github-connect");
-const status = document.querySelector("#github-status");
 const appInstallButton = document.querySelector("#github-app-install");
 const appStatus = document.querySelector("#github-app-status");
 const repositorySelect = document.querySelector("#github-repository");
@@ -20,6 +19,8 @@ let activeUser = null;
 let repositoriesLoaded = false;
 
 const t = value => window.NexoraI18n?.t(value) ?? value;
+const cloudFunctions = getFunctions(auth.app, "europe-west1");
+const callFunction = (name, data = {}) => httpsCallable(cloudFunctions, name)(data);
 const API_URL = "https://br-mute-wave-bhishee2-nexoraapi.compute.c-10.eu-central-1.aws.neon.tech";
 async function apiRequest(path, { method = "GET", body } = {}) {
   if (!activeUser) throw Object.assign(new Error("Сначала войди в NEXORA."), { code: "unauthenticated" });
@@ -42,10 +43,6 @@ async function apiRequest(path, { method = "GET", body } = {}) {
   return { data };
 }
 
-function setStatus(message, kind = "") {
-  status.textContent = t(message);
-  status.className = "integration-status" + (kind ? " " + kind : "");
-}
 function setAppStatus(message, kind = "", url = "") {
   appStatus.replaceChildren();
   appStatus.className = "integration-status" + (kind ? " " + kind : "");
@@ -64,20 +61,6 @@ function identity(user) {
   return user?.providerData?.find(provider => provider.providerId === "github.com") || null;
 }
 function renderGitHub(user) {
-  const linked = identity(user);
-  if (linked) {
-    button.textContent = t("GitHub подключён");
-    button.disabled = true;
-    setStatus("Аккаунт GitHub привязан: " + (linked.displayName || linked.uid), "connected");
-  } else if (user) {
-    button.textContent = t("Подключить GitHub");
-    button.disabled = false;
-    setStatus("GitHub пока не привязан к этому аккаунту.");
-  } else {
-    button.textContent = t("Сначала войди в NEXORA");
-    button.disabled = true;
-    setStatus("Войди в NEXORA, затем привяжи GitHub.", "warning");
-  }
   appInstallButton.disabled = !user;
   saveButton.disabled = !user || !repositorySelect.value;
   updateBuildControls();
@@ -114,7 +97,7 @@ async function loadRepositories() {
   if (!activeUser) return;
   setAppStatus("Проверяем доступные репозитории…");
   try {
-    const response = await apiRequest("/github/repositories");
+    const response = await callFunction("listGitHubAppRepositories");
     const repositories = response.data.repositories || [];
     repositorySelect.replaceChildren();
     const placeholder = document.createElement("option");
@@ -146,40 +129,12 @@ async function loadRepositories() {
   }
 }
 
-button.addEventListener("click", async () => {
-  if (!activeUser) return;
-  button.disabled = true;
-  setStatus("Переходим к безопасной авторизации GitHub…");
-  try {
-    const provider = new GithubAuthProvider();
-    provider.addScope("read:user");
-    provider.addScope("user:email");
-    const result = await linkWithPopup(activeUser, provider);
-    activeUser = result.user;
-    renderGitHub(activeUser);
-    setStatus("GitHub успешно привязан к аккаунту NEXORA.", "connected");
-  } catch (error) {
-    console.error("NEXORA GitHub linking failed:", error);
-    const messages = {
-      "auth/provider-not-enabled": "GitHub OAuth не включён в Firebase Console.",
-      "auth/operation-not-allowed": "GitHub OAuth не включён в Firebase Console.",
-      "auth/credential-already-in-use": "Этот GitHub уже привязан к другому аккаунту NEXORA.",
-      "auth/provider-already-linked": "Этот GitHub уже привязан к аккаунту.",
-      "auth/unauthorized-domain": "Добавь nyawkz.github.io в Firebase → Authentication → Settings → Authorized domains.",
-      "auth/invalid-oauth-client-id": "Проверь Client ID GitHub OAuth в Firebase.",
-      "auth/network-request-failed": "Не удалось связаться с Firebase. Проверь сеть или VPN."
-    };
-    setStatus(messages[error.code] || ("Ошибка GitHub (" + (error.code || "unknown") + "): " + (error.message || "Не удалось подключить GitHub.")), "error");
-    button.disabled = Boolean(identity(activeUser));
-  }
-});
-
 appInstallButton.addEventListener("click", async () => {
   if (!activeUser) return;
   appInstallButton.disabled = true;
   setAppStatus("Готовим безопасное подключение GitHub App…");
   try {
-    const response = await apiRequest("/github/install-url", { method: "POST", body: {} });
+    const response = await callFunction("createGitHubAppInstallUrl");
     if (!response.data?.url) throw new Error("Сервер не вернул ссылку установки.");
     window.location.assign(response.data.url);
   } catch (error) {
@@ -250,7 +205,7 @@ saveButton.addEventListener("click", async () => {
   saveButton.textContent = t("Сохраняем…");
   setAppStatus("Проверяем репозиторий и сохраняем метаданные…");
   try {
-    const response = await apiRequest("/github/game-metadata", { method: "POST", body: {
+    const response = await callFunction("saveGitHubGameMetadata", {
       repository: repositorySelect.value,
       name: nameInput.value,
       description: descriptionInput.value,
@@ -270,15 +225,6 @@ onAuthStateChanged(auth, user => {
   activeUser = user;
   renderGitHub(user);
   if (user) {
-    const params = new URLSearchParams(window.location.hash.slice(1));
-    const result = params.get("github_app");
-    const connection = params.get("connection");
-    if (connection) localStorage.setItem("nexoraGithubAppConnection", connection);
-    if (result) {
-      history.replaceState({}, "", window.location.pathname + window.location.search);
-      if (result === "connected") setAppStatus("GitHub App успешно установлен. Загружаем репозитории…", "connected");
-      else setAppStatus("Не удалось завершить установку GitHub App. Попробуй ещё раз.", "error");
-    }
     loadRepositories();
   } else {
     repositorySelect.disabled = true;
