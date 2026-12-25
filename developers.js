@@ -11,6 +11,11 @@ const nameInput = document.querySelector("#github-game-name");
 const descriptionInput = document.querySelector("#github-game-description");
 const genreInput = document.querySelector("#github-game-genre");
 const versionInput = document.querySelector("#github-game-version");
+const buildFileInput = document.querySelector("#github-build-file");
+const buildFileInfo = document.querySelector("#github-build-file-info");
+const buildUploadButton = document.querySelector("#github-build-upload");
+const buildStatus = document.querySelector("#github-build-status");
+const MAX_BUILD_BYTES = 250 * 1024 * 1024;
 let activeUser = null;
 let repositoriesLoaded = false;
 
@@ -75,6 +80,27 @@ function renderGitHub(user) {
   }
   appInstallButton.disabled = !user;
   saveButton.disabled = !user || !repositorySelect.value;
+  updateBuildControls();
+}
+function updateBuildControls() {
+  const file = buildFileInput.files?.[0];
+  const ready = Boolean(activeUser && repositorySelect.value && file && nameInput.value.trim() && versionInput.value.trim());
+  buildUploadButton.disabled = !ready;
+  if (file) buildFileInfo.textContent = file.name + " · " + (file.size / 1024 / 1024).toFixed(1) + " МБ";
+  else buildFileInfo.textContent = "Файл не выбран";
+}
+function setBuildStatus(message, kind = "", links = []) {
+  buildStatus.replaceChildren(document.createTextNode(t(message)));
+  buildStatus.className = "integration-status" + (kind ? " " + kind : "");
+  for (const item of links) {
+    const link = document.createElement("a");
+    link.href = item.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.className = "github-commit-link";
+    link.textContent = t(item.label);
+    buildStatus.append(link);
+  }
 }
 function callableError(error) {
   const code = error?.code || "";
