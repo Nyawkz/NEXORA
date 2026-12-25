@@ -145,8 +145,11 @@ async function installUrl(request) {
   const user = await requireUser(request);
   if (!user) return json({ error: "Сначала войди в NEXORA." }, 401);
   requireSecrets();
+  const input = await request.json().catch(() => ({}));
+  const desktop = input?.source === "desktop";
   const state = signPayload({
     uid: user.uid,
+    desktop,
     exp: Math.floor(Date.now() / 1000) + 600,
     nonce: crypto.randomBytes(24).toString("base64url")
   });
@@ -168,6 +171,9 @@ async function setupCallback(url) {
       accountType: installation.account?.type || "",
       exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 90
     });
+    if (state.desktop === true) {
+      return Response.redirect("http://127.0.0.1:43821/github-app-callback?connection=" + encodeURIComponent(connection), 302);
+    }
     const params = new URLSearchParams({ github_app: "connected", connection });
     return Response.redirect(SITE_URL + "#" + params.toString(), 302);
   } catch (error) {
