@@ -68,6 +68,17 @@ async function installationToken(installationId) {
   return result.token;
 }
 
+async function listInstallationRepositories(token) {
+  const repositories = [];
+  for (let page = 1; page <= 10; page += 1) {
+    const result = await githubRequest(`/installation/repositories?per_page=100&page=${page}`, { token });
+    const batch = result.repositories || [];
+    repositories.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return repositories;
+}
+
 async function connectedInstallation(uid) {
   const ref = db.doc(`users/${uid}/integrations/githubApp`);
   const snapshot = await ref.get();
@@ -105,8 +116,8 @@ exports.listGitHubAppRepositories = onCall({
   const uid = requiredAuth(request);
   const connection = await connectedInstallation(uid);
   const token = await installationToken(connection.installationId);
-  const result = await githubRequest("/installation/repositories?per_page=100", { token });
-  const repositories = (result.repositories || []).map(repo => ({
+  const availableRepositories = await listInstallationRepositories(token);
+  const repositories = availableRepositories.map(repo => ({
     id: repo.id,
     fullName: repo.full_name,
     name: repo.name,
@@ -137,8 +148,8 @@ exports.saveGitHubGameMetadata = onCall({
   const version = cleanText(request.data?.version || "1.0.0", 24, "Версия", true);
 
   const token = await installationToken(connection.installationId);
-  const installed = await githubRequest("/installation/repositories?per_page=100", { token });
-  const repository = (installed.repositories || []).find(repo => repo.full_name.toLowerCase() === fullName.toLowerCase());
+  const installedRepositories = await listInstallationRepositories(token);
+  const repository = installedRepositories.find(repo => repo.full_name.toLowerCase() === fullName.toLowerCase());
   if (!repository) throw new HttpsError("permission-denied", "Этот репозиторий не доступен установленному NEXORA GitHub App.");
 
   const path = ".nexora/game.json";
@@ -189,11 +200,15 @@ exports.githubAppSetup = onRequest({
       !["install", "update"].includes(action)) return fail("invalid");
   try {
     const stateRef = db.collection("githubAppInstallStates").doc(state);
-    const stateSnapshot = await stateRef.get();
-    if (!stateSnapshot.exists) return fail("expired");
-    const stateData = stateSnapshot.data();
-    await stateRef.delete();
-    if (!stateData.uid || !stateData.expiresAt || stateData.expiresAt.toMillis() < Date.now()) return fail("expired");
+    const stateData = await db.runTransaction(async transaction => {
+      const stateSnapshot = await transaction.get(stateRef);
+      if (!stateSnapshot.exists) return null;
+      const data = stateSnapshot.data();
+      transaction.delete(stateRef);
+      if (!data.uid || !data.expiresAt || data.expiresAt.toMillis() < Date.now()) return null;
+      return data;
+    });
+    if (!stateData) return fail("expired");
 
     const jwt = createAppJwt();
     const installation = await githubRequest(`/app/installations/${installationId}`, { token: jwt });
