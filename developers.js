@@ -1,21 +1,67 @@
 import { onAuthStateChanged, GithubAuthProvider, linkWithPopup } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { auth } from "./firebase-client.js";
-import { GITHUB_API_BASE } from "./github-api-config.js";
-const button=document.querySelector("#github-connect"),status=document.querySelector("#github-status"),projects=document.querySelector("#developer-projects");
-const installButton=document.querySelector("#github-app-install"),repoStatus=document.querySelector("#github-repo-status"),repoList=document.querySelector("#github-repositories");
-const addButton=document.querySelector("#add-game-button");
-let activeUser=null,assetUrls=[];
-const t=value=>window.NexoraI18n?.t(value)??value;
-function setStatus(message,kind=""){status.textContent=t(message);status.className="integration-status"+(kind?" "+kind:"");}
-function setRepoStatus(message,kind=""){repoStatus.textContent=t(message);repoStatus.className="integration-status"+(kind?" "+kind:"");}
-function identity(user){return user?.providerData?.find(p=>p.providerId==="github.com")||null;}
-function renderGitHub(user){const linked=identity(user);if(linked){button.textContent=t("GitHub подключён");button.disabled=true;setStatus("Аккаунт GitHub привязан: "+(linked.displayName||linked.uid),"connected");}else if(user){button.textContent=t("Подключить GitHub");button.disabled=false;setStatus("GitHub пока не привязан к этому аккаунту.");}else{button.textContent=t("Сначала войди в NEXORA");button.disabled=true;setStatus("Войди в NEXORA, затем привяжи GitHub.","warning");}}
-async function api(path,options={}){if(!GITHUB_API_BASE)throw new Error("Сервер интеграции ещё не настроен. Разверни Cloudflare Worker и укажи его URL в github-api-config.js.");if(!activeUser)throw new Error("Сначала войди в аккаунт NEXORA.");const token=await activeUser.getIdToken();const response=await fetch(GITHUB_API_BASE.replace(/\/$/,"")+path,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token}});const payload=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(payload.error||"Ошибка GitHub integration API");error.status=response.status;throw error;}return payload;}
-button.addEventListener("click",async()=>{if(!activeUser)return;button.disabled=true;setStatus("Переходим к безопасной авторизации GitHub…");try{const provider=new GithubAuthProvider();provider.addScope("read:user");provider.addScope("user:email");const result=await linkWithPopup(activeUser,provider);activeUser=result.user;renderGitHub(activeUser);setStatus("GitHub успешно привязан к аккаунту NEXORA.","connected");}catch(error){console.error("NEXORA GitHub linking failed:",error);const messages={"auth/provider-not-enabled":"GitHub OAuth не включён в Firebase Console.","auth/operation-not-allowed":"GitHub OAuth не включён в Firebase Console.","auth/credential-already-in-use":"Этот GitHub уже привязан к другому аккаунту NEXORA.","auth/provider-already-linked":"Этот GitHub уже привязан к аккаунту.","auth/unauthorized-domain":"Добавь nyawkz.github.io в Firebase → Authentication → Settings → Authorized domains.","auth/invalid-oauth-client-id":"Проверь Client ID GitHub OAuth в Firebase.","auth/network-request-failed":"Не удалось связаться с Firebase. Проверь сеть или VPN."};setStatus(messages[error.code]||("Ошибка GitHub ("+(error.code||"unknown")+"): "+(error.message||"Не удалось подключить GitHub.")),"error");button.disabled=Boolean(identity(activeUser));}});
-async function loadRepositories(user){repoList.replaceChildren();installButton.disabled=!user||!GITHUB_API_BASE;if(!GITHUB_API_BASE){setRepoStatus("Worker ещё не развёрнут. См. workers/github-app/README.md.","warning");return;}if(!user){setRepoStatus("Войди в NEXORA, чтобы подключить репозитории.");return;}setRepoStatus("Проверяем установку GitHub App…");try{const data=await api("/github/repos");const items=data.repositories||[];if(!items.length){setRepoStatus("GitHub App установлен, но доступных репозиториев не найдено.");return;}setRepoStatus("Подключено репозиториев: "+items.length,"connected");for(const item of items){const card=document.createElement("article");card.className="github-repository-card";const title=document.createElement("strong");title.textContent=item.fullName||item.name;const meta=document.createElement("small");meta.textContent=(item.private?"Private":"Public")+" · "+(item.defaultBranch||"default branch");const description=document.createElement("p");description.textContent=item.description||"";const link=document.createElement("a");link.href=item.htmlUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Открыть на GitHub ↗";card.append(title,meta,description,link);repoList.append(card);}}catch(error){if(error.status===409){setRepoStatus("GitHub App ещё не установлен. Нажми «Установить GitHub App».","warning");return;}setRepoStatus(error.message||"Не удалось получить список репозиториев.","error");}}
-installButton.addEventListener("click",async()=>{if(!activeUser||!GITHUB_API_BASE)return;installButton.disabled=true;setRepoStatus("Создаём защищённую ссылку установки…");try{const data=await api("/github/install",{method:"POST"});if(!data.installUrl)throw new Error("Сервер не вернул ссылку установки.");window.location.assign(data.installUrl);}catch(error){setRepoStatus(error.message||"Не удалось начать установку GitHub App.","error");installButton.disabled=false;}});
-function revokeAssets(){for(const url of assetUrls)URL.revokeObjectURL(url);assetUrls=[];}
-async function loadAsset(id,kind){const token=await activeUser.getIdToken();const response=await fetch(GITHUB_API_BASE.replace(/\/$/,"")+"/games/"+encodeURIComponent(id)+"/asset?asset="+encodeURIComponent(kind),{headers:{Authorization:"Bearer "+token}});if(!response.ok)throw new Error("Artwork unavailable");const url=URL.createObjectURL(await response.blob());assetUrls.push(url);return url;}
-async function renderProjects(){revokeAssets();projects.replaceChildren();if(!activeUser){const box=document.createElement("div");box.className="workspace-state compact";const h=document.createElement("h3");h.textContent="Требуется аккаунт NEXORA";const p=document.createElement("p");p.textContent="Войди в аккаунт, чтобы управлять своими игровыми проектами.";const a=document.createElement("a");a.className="state-action";a.href="../account/";a.textContent="Войти в аккаунт";box.append(h,p,a);projects.append(box);return;}if(!GITHUB_API_BASE){const box=document.createElement("div");box.className="workspace-state compact";const h=document.createElement("h3");h.textContent="Сервер публикации не настроен";const p=document.createElement("p");p.textContent="После подключения GitHub Worker здесь появятся созданные игры.";box.append(h,p);projects.append(box);return;}try{const data=await api("/games");const games=data.games||[];if(!games.length){const box=document.createElement("div");box.className="workspace-state compact";const mark=document.createElement("div");mark.className="state-symbol";mark.textContent="◇";const h=document.createElement("h3");h.textContent="Игры ещё не добавлены";const p=document.createElement("p");p.textContent="Создай первую страницу игры и привяжи её к репозиторию GitHub.";box.append(mark,h,p);projects.append(box);return;}const grid=document.createElement("div");grid.className="developer-project-grid";for(const game of games){const card=document.createElement("article");card.className="developer-project-card";const link=document.createElement("a");link.href="../game/?id="+encodeURIComponent(game.id);const img=document.createElement("img");img.className="developer-project-cover";img.alt="";img.loading="lazy";try{img.src=await loadAsset(game.id,"landscape");}catch{img.alt="Обложка недоступна";}const body=document.createElement("div");body.className="developer-project-card-body";const title=document.createElement("h3");title.textContent=game.title||"Без названия";const desc=document.createElement("p");desc.textContent=game.description||game.repo_full_name||"Игровой проект";body.append(title,desc);link.append(img,body);card.append(link);grid.append(card);}projects.append(grid);}catch(error){const box=document.createElement("div");box.className="workspace-state compact";const h=document.createElement("h3");h.textContent="Не удалось загрузить игры";const p=document.createElement("p");p.textContent=error.message;box.append(h,p);projects.append(box);}}
-addButton?.addEventListener("click",()=>location.href="./add/");
-onAuthStateChanged(auth,user=>{activeUser=user;renderGitHub(user);loadRepositories(user);if(addButton)addButton.hidden=!user;renderProjects();});
+
+const button = document.querySelector("#github-connect");
+const status = document.querySelector("#github-status");
+let activeUser = null;
+
+const t = value => window.NexoraI18n?.t(value) ?? value;
+
+function setStatus(message, kind = "") {
+  status.textContent = t(message);
+  status.className = "integration-status" + (kind ? " " + kind : "");
+}
+
+function identity(user) {
+  return user?.providerData?.find(provider => provider.providerId === "github.com") || null;
+}
+
+function renderGitHub(user) {
+  const linked = identity(user);
+  if (linked) {
+    button.textContent = t("GitHub подключён");
+    button.disabled = true;
+    setStatus("Аккаунт GitHub привязан: " + (linked.displayName || linked.uid), "connected");
+  } else if (user) {
+    button.textContent = t("Подключить GitHub");
+    button.disabled = false;
+    setStatus("GitHub пока не привязан к этому аккаунту.");
+  } else {
+    button.textContent = t("Сначала войди в NEXORA");
+    button.disabled = true;
+    setStatus("Войди в NEXORA, затем привяжи GitHub.", "warning");
+  }
+}
+
+button.addEventListener("click", async () => {
+  if (!activeUser) return;
+  button.disabled = true;
+  setStatus("Переходим к безопасной авторизации GitHub…");
+  try {
+    const provider = new GithubAuthProvider();
+    provider.addScope("read:user");
+    provider.addScope("user:email");
+    const result = await linkWithPopup(activeUser, provider);
+    activeUser = result.user;
+    renderGitHub(activeUser);
+    setStatus("GitHub успешно привязан к аккаунту NEXORA.", "connected");
+  } catch (error) {
+    console.error("NEXORA GitHub linking failed:", error);
+    const messages = {
+      "auth/provider-not-enabled": "GitHub OAuth не включён в Firebase Console.",
+      "auth/operation-not-allowed": "GitHub OAuth не включён в Firebase Console.",
+      "auth/credential-already-in-use": "Этот GitHub уже привязан к другому аккаунту NEXORA.",
+      "auth/provider-already-linked": "Этот GitHub уже привязан к аккаунту.",
+      "auth/unauthorized-domain": "Добавь nyawkz.github.io в Firebase → Authentication → Settings → Authorized domains.",
+      "auth/invalid-oauth-client-id": "Проверь Client ID GitHub OAuth в Firebase.",
+      "auth/network-request-failed": "Не удалось связаться с Firebase. Проверь сеть или VPN."
+    };
+    setStatus(messages[error.code] || ("Ошибка GitHub (" + (error.code || "unknown") + "): " + (error.message || "Не удалось подключить GitHub.")), "error");
+    button.disabled = Boolean(identity(activeUser));
+  }
+});
+
+onAuthStateChanged(auth, user => {
+  activeUser = user;
+  renderGitHub(user);
+});
