@@ -262,7 +262,7 @@ body:has(.developer-main),body:has(.account-main){background:
 .github-game-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .github-field{display:grid;gap:8px;color:#b8adc9;font-size:11px}
 .github-field>span{font:10px "DM Mono",monospace;letter-spacing:.08em;color:#a98aff;text-transform:uppercase}
-.github-field input,.github-field textarea,.github-field select{width:100%;box-sizing:border-box;border:1px solid #423650;border-radius:9px;background:#0b0911;color:#eee8fb;padding:12px 13px;font:13px inherit;outline:none}
+.github-field input,.github-field textarea,.github-field select{width:100%;box-sizing:border-box;border:1px solid #423650;border-radius:9px;background:#0b0911;color:#eee8fb;padding:12px 13px;font:inherit;font-size:13px;outline:none}
 .github-field input:focus,.github-field textarea:focus,.github-field select:focus{border-color:#9b7ce0;box-shadow:0 0 0 3px #9b7ce022}
 .github-field textarea{resize:vertical;min-height:92px;line-height:1.6}
 .github-field-wide{grid-column:1/-1}
