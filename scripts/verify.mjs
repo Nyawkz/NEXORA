@@ -87,20 +87,23 @@ for (const marker of ['href="./library/"', 'href="./developers/"']) {
 for (const marker of ['id="library-state"', 'id="library-grid"', 'type="module"']) {
   if (!libraryPage.includes(marker)) throw new Error(`Missing library interface: ${marker}`);
 }
-for (const marker of ['id="github-connect"', 'id="github-status"', 'id="github-app-install"', 'id="github-game-save"', 'id="github-build-file"', 'id="github-build-upload"', 'id="github-build-status"', 'type="module"']) {
+for (const marker of ['id="github-app-install"', 'id="github-app-status"', 'id="github-repository"', 'id="github-game-save"', 'id="github-build-file"', 'id="github-build-upload"', 'id="github-build-status"', 'type="module"']) {
   if (!developersPage.includes(marker)) throw new Error(`Missing developer interface: ${marker}`);
 }
 if (!librarySource.includes("onSnapshot") || !librarySource.includes('users",user.uid,"library')) {
   throw new Error("Library must load account-owned games from Firestore.");
 }
-if (!developersSource.includes("linkWithPopup") || !developersSource.includes("GithubAuthProvider") ||
-    !authSource.includes("linkWithPopup") || developersSource.includes("GITHUB_API_BASE")) {
-  throw new Error("Developer hub must support Firebase GitHub OAuth linking.");
+if (!developersSource.includes("httpsCallable") ||
+    !developersSource.includes("createGitHubAppInstallUrl") ||
+    !developersSource.includes("listGitHubAppRepositories") ||
+    !developersSource.includes("saveGitHubGameMetadata") ||
+    developersSource.includes("GithubAuthProvider") || developersSource.includes("linkWithPopup")) {
+  throw new Error("Developer hub must use the NEXORA GitHub App without separate GitHub OAuth.");
 }
 if (!firestoreRules.includes("request.auth.uid == userId") || !firestoreRules.includes("allow create, update, delete: if false")) {
   throw new Error("Firestore ownership rules must restrict reads to the owner and prevent client-side grants.");
 }
-console.log("NEXORA library, developer hub and GitHub OAuth validation passed.");
+console.log("NEXORA library and GitHub App-only developer hub validation passed.");
 
 const firebaseProject = JSON.parse(await readFile(".firebaserc", "utf8"));
 if (firebaseProject.projects?.default !== "nexora-15a7f") throw new Error("Firebase CLI default project must be NEXORA.");
