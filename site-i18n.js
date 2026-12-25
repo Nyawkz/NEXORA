@@ -565,6 +565,32 @@
     "Сервер GitHub App пока не развёрнут или недоступен.":"لم يتم نشر خادم GitHub App بعد أو أنه غير متاح.",
     "Сначала войди в NEXORA.":"سجّل الدخول إلى NEXORA أولاً."
   });
+
+  Object.assign(workspaceTranslations.en, {
+    "Метаданные проекта":"Project metadata",
+    "Название, описание, жанр и версия игры сохраняются в репозитории через GitHub App.":"The game name, description, genre, and version are saved to the repository through GitHub App.",
+    "Загрузка сборок и публикация релизов — следующий этап разработки.":"Build uploads and release publishing are the next development stage."
+  });
+  Object.assign(workspaceTranslations.fr, {
+    "Метаданные проекта":"Métadonnées du projet",
+    "Название, описание, жанр и версия игры сохраняются в репозитории через GitHub App.":"Le nom, la description, le genre et la version du jeu sont enregistrés dans le dépôt via GitHub App.",
+    "Загрузка сборок и публикация релизов — следующий этап разработки.":"Le téléversement des builds et la publication des versions constituent la prochaine étape."
+  });
+  Object.assign(workspaceTranslations.es, {
+    "Метаданные проекта":"Metadatos del proyecto",
+    "Название, описание, жанр и версия игры сохраняются в репозитории через GitHub App.":"El nombre, la descripción, el género y la versión del juego se guardan en el repositorio mediante GitHub App.",
+    "Загрузка сборок и публикация релизов — следующий этап разработки.":"La carga de compilaciones y la publicación de versiones serán la siguiente etapa."
+  });
+  Object.assign(workspaceTranslations.zh, {
+    "Метаданные проекта":"项目元数据",
+    "Название, описание, жанр и версия игры сохраняются в репозитории через GitHub App.":"游戏名称、描述、类型和版本将通过 GitHub App 保存到仓库。",
+    "Загрузка сборок и публикация релизов — следующий этап разработки.":"上传游戏构建和发布版本是下一阶段的开发工作。"
+  });
+  Object.assign(workspaceTranslations.ar, {
+    "Метаданные проекта":"بيانات المشروع",
+    "Название, описание, жанр и версия игры сохраняются в репозитории через GitHub App.":"يتم حفظ اسم اللعبة ووصفها ونوعها وإصدارها في المستودع عبر GitHub App.",
+    "Загрузка сборок и публикация релизов — следующий этап разработки.":"سيكون رفع ملفات البناء ونشر الإصدارات المرحلة التالية من التطوير."
+  });
   for (const [language, entries] of Object.entries(workspaceTranslations)) Object.assign(dictionaries[language], entries);
   let current = localStorage.getItem("nexora-language") || "ru";
   const originals = new WeakMap();
