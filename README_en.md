@@ -7,7 +7,7 @@ NEXORA is a platform for discovering, presenting, and distributing games. Games 
 
 ## Welcome
 
-NEXORA welcomes games made by people, traditional development teams, AI-assisted workflows, and fully AI-generated code. **NEXORA is neutral toward AI-generated games.** We do not reject a game merely because it was created with an AI assistant. Every submission is evaluated by the same requirements: it must work, be complete, describe itself honestly, respect applicable law, and meet NEXORA's content and safety rules.
+NEXORA welcomes games made by people, traditional development teams, AI-assisted workflows, and fully AI-generated code. Every submission is evaluated by the same requirements: it must work, be complete, describe itself honestly, respect applicable law, and meet NEXORA's content and safety rules.
 
 ## The basic idea
 
