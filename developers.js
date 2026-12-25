@@ -15,7 +15,7 @@ let activeUser = null;
 let repositoriesLoaded = false;
 
 const t = value => window.NexoraI18n?.t(value) ?? value;
-const API_URL = "https://REPLACE_AFTER_NEON_DEPLOY";
+const API_URL = "https://br-mute-wave-bhishee2-nexoraapi.compute.c-10.eu-central-1.aws.neon.tech";
 async function apiRequest(path, { method = "GET", body } = {}) {
   if (!activeUser) throw Object.assign(new Error("Сначала войди в NEXORA."), { code: "unauthenticated" });
   const headers = { Authorization: "Bearer " + await activeUser.getIdToken() };
