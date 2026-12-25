@@ -1,6 +1,5 @@
 import { onAuthStateChanged, GithubAuthProvider, linkWithPopup } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-import { httpsCallable } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-functions.js";
-import { auth, functions } from "./firebase-client.js";
+import { auth } from "./firebase-client.js";
 
 const button = document.querySelector("#github-connect");
 const status = document.querySelector("#github-status");
@@ -16,9 +15,27 @@ let activeUser = null;
 let repositoriesLoaded = false;
 
 const t = value => window.NexoraI18n?.t(value) ?? value;
-const createInstallUrl = httpsCallable(functions, "createGitHubAppInstallUrl");
-const listRepositories = httpsCallable(functions, "listGitHubAppRepositories");
-const saveMetadata = httpsCallable(functions, "saveGitHubGameMetadata");
+const API_URL = "https://REPLACE_AFTER_NEON_DEPLOY";
+async function apiRequest(path, { method = "GET", body } = {}) {
+  if (!activeUser) throw Object.assign(new Error("Сначала войди в NEXORA."), { code: "unauthenticated" });
+  const headers = { Authorization: "Bearer " + await activeUser.getIdToken() };
+  const connection = localStorage.getItem("nexoraGithubAppConnection");
+  if (connection) headers["X-Nexora-Connection"] = connection;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const response = await fetch(API_URL + path, {
+    method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store", credentials: "omit"
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const code = response.status === 401 ? "unauthenticated"
+      : response.status === 412 ? "failed-precondition"
+      : response.status === 403 ? "permission-denied"
+      : response.status === 404 ? "not-found" : "internal";
+    throw Object.assign(new Error(data.error || "Не удалось выполнить запрос к NEXORA API."), { code });
+  }
+  return { data };
+}
 
 function setStatus(message, kind = "") {
   status.textContent = t(message);
@@ -71,7 +88,7 @@ async function loadRepositories() {
   if (!activeUser) return;
   setAppStatus("Проверяем доступные репозитории…");
   try {
-    const response = await listRepositories({});
+    const response = await apiRequest("/github/repositories");
     const repositories = response.data.repositories || [];
     repositorySelect.replaceChildren();
     const placeholder = document.createElement("option");
@@ -136,7 +153,7 @@ appInstallButton.addEventListener("click", async () => {
   appInstallButton.disabled = true;
   setAppStatus("Готовим безопасное подключение GitHub App…");
   try {
-    const response = await createInstallUrl({});
+    const response = await apiRequest("/github/install-url", { method: "POST", body: {} });
     if (!response.data?.url) throw new Error("Сервер не вернул ссылку установки.");
     window.location.assign(response.data.url);
   } catch (error) {
@@ -155,13 +172,13 @@ saveButton.addEventListener("click", async () => {
   saveButton.textContent = t("Сохраняем…");
   setAppStatus("Проверяем репозиторий и сохраняем метаданные…");
   try {
-    const response = await saveMetadata({
+    const response = await apiRequest("/github/game-metadata", { method: "POST", body: {
       repository: repositorySelect.value,
       name: nameInput.value,
       description: descriptionInput.value,
       genre: genreInput.value,
       version: versionInput.value
-    });
+    } });
     setAppStatus("Метаданные сохранены. Коммит создан.", "connected", response.data.commitUrl);
   } catch (error) {
     setAppStatus(callableError(error), "error");
@@ -175,11 +192,12 @@ onAuthStateChanged(auth, user => {
   activeUser = user;
   renderGitHub(user);
   if (user) {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(window.location.hash.slice(1));
     const result = params.get("github_app");
+    const connection = params.get("connection");
+    if (connection) localStorage.setItem("nexoraGithubAppConnection", connection);
     if (result) {
-      params.delete("github_app");
-      history.replaceState({}, "", window.location.pathname + (params.toString() ? "?" + params : "") + window.location.hash);
+      history.replaceState({}, "", window.location.pathname + window.location.search);
       if (result === "connected") setAppStatus("GitHub App успешно установлен. Загружаем репозитории…", "connected");
       else setAppStatus("Не удалось завершить установку GitHub App. Попробуй ещё раз.", "error");
     }
