@@ -211,7 +211,7 @@ saveButton.addEventListener("click", async () => {
       description: descriptionInput.value,
       genre: genreInput.value,
       version: versionInput.value
-    } });
+    });
     setAppStatus("Метаданные сохранены. Коммит создан.", "connected", response.data.commitUrl);
   } catch (error) {
     setAppStatus(callableError(error), "error");
