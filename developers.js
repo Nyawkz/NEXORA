@@ -87,7 +87,7 @@ async function loadRepositories() {
     repositorySelect.disabled = repositories.length === 0;
     repositoriesLoaded = true;
     setAppStatus(repositories.length
-      ? "GitHub App подключён. Доступно репозиториев: " + repositories.length
+      ? "GitHub App подключён."
       : "GitHub App подключён, но доступных репозиториев нет.", repositories.length ? "connected" : "warning");
     saveButton.disabled = !repositorySelect.value;
   } catch (error) {
