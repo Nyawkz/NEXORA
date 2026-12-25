@@ -26,7 +26,9 @@ function verifyPayload(token) {
   if (typeof token !== "string" || token.length > 4096) return null;
   const [body, signature, extra] = token.split(".");
   if (!body || !signature || extra !== undefined) return null;
-  if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(hmac(body)))) return null;
+  const supplied = Buffer.from(signature);
+  const expected = Buffer.from(hmac(body));
+  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) return null;
   const payload = decodeJson(body);
   if (!payload || !Number.isInteger(payload.exp) || payload.exp <= Math.floor(Date.now() / 1000)) return null;
   return payload;
