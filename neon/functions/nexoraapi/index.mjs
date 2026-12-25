@@ -284,9 +284,10 @@ async function publishBuild(request) {
   if (!/^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?$/.test(version)) return json({ error: "Версия должна быть в формате 1.2.3." }, 400);
   const filename = originalFilename.split(/[\\/]/).pop().replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+/, "").slice(0, 120);
   if (!filename || !/\.(zip|7z|exe|msi|apk|dmg|tar\.gz)$/i.test(filename)) return json({ error: "Поддерживаются ZIP, 7Z, EXE, MSI, APK, DMG и TAR.GZ." }, 400);
-  const size = Number(request.headers.get("content-length") || 0);
-  if (!request.body || !Number.isSafeInteger(size) || size <= 0) return json({ error: "Файл пустой или сервер не получил его размер." }, 400);
-  if (size > MAX_BUILD_BYTES) return json({ error: "Максимальный размер одной сборки — 250 МБ." }, 413);
+  const sizeHeader = request.headers.get("content-length");
+  const declaredSize = sizeHeader === null ? null : Number(sizeHeader);
+  if (!request.body || (declaredSize !== null && (!Number.isSafeInteger(declaredSize) || declaredSize <= 0))) return json({ error: "Файл пустой или его размер указан неверно." }, 400);
+  if (declaredSize !== null && declaredSize > MAX_BUILD_BYTES) return json({ error: "Максимальный размер одной сборки — 250 МБ." }, 413);
   const token = await installationToken(connection.installationId);
   const installed = await listInstallationRepositories(token);
   const repository = installed.find(repo => repo.full_name.toLowerCase() === fullName.toLowerCase());
@@ -294,9 +295,27 @@ async function publishBuild(request) {
   const safeOwner = repository.owner.login.toLowerCase();
   const safeRepo = repository.name.toLowerCase();
   const uidHash = crypto.createHash("sha256").update(user.uid).digest("hex").slice(0, 16);
-  const objectKey = "games/" + uidHash + "/" + safeOwner + "/" + safeRepo + "/" + version + "/" + Date.now() + "-" + filename;
+  const releasesPath = ".nexora/releases.json";
+  const apiPath = "/repos/" + encodeURIComponent(repository.owner.login) + "/" + encodeURIComponent(repository.name) + "/contents/" + releasesPath.split("/").map(encodeURIComponent).join("/");
+  let existingSha;
+  let releases = [];
+  try {
+    const current = await githubRequest(apiPath, { token });
+    if (current.type === "file") {
+      existingSha = current.sha;
+      try {
+        const parsed = JSON.parse(Buffer.from(String(current.content || "").replace(/\\s/g, ""), "base64").toString("utf8"));
+        if (Array.isArray(parsed.releases)) releases = parsed.releases;
+      } catch { throw Object.assign(new Error("Файл .nexora/releases.json содержит некорректный JSON."), { status: 409 }); }
+    }
+  } catch (error) { if (error.status !== 404) throw error; }
+  if (releases.some(item => item.version === version)) return json({ error: "Эта версия уже опубликована. Увеличь номер версии перед новой загрузкой." }, 409);
+
   const bytes = Buffer.from(await request.arrayBuffer());
-  if (bytes.length !== size) return json({ error: "Размер загруженного файла не совпал с ожидаемым." }, 400);
+  if (bytes.length <= 0) return json({ error: "Файл пустой." }, 400);
+  if (bytes.length > MAX_BUILD_BYTES) return json({ error: "Максимальный размер одной сборки — 250 МБ." }, 413);
+  if (declaredSize !== null && bytes.length !== declaredSize) return json({ error: "Размер загруженного файла не совпал с ожидаемым." }, 400);
+  const objectKey = "games/" + uidHash + "/" + safeOwner + "/" + safeRepo + "/" + version + "/" + Date.now() + "-" + filename;
   const uploaded = await fetch(s3PresignedPutUrl(objectKey), {
     method: "PUT",
     headers: { "Content-Type": "application/octet-stream", "Content-Length": String(bytes.length) },
@@ -308,21 +327,6 @@ async function publishBuild(request) {
     return json({ error: "Не удалось сохранить сборку в хранилище NEXORA." }, 502);
   }
   const downloadUrl = publicBuildUrl(objectKey);
-  const releasesPath = ".nexora/releases.json";
-  const apiPath = "/repos/" + encodeURIComponent(repository.owner.login) + "/" + encodeURIComponent(repository.name) + "/contents/" + releasesPath.split("/").map(encodeURIComponent).join("/");
-  let existingSha;
-  let releases = [];
-  try {
-    const current = await githubRequest(apiPath, { token });
-    if (current.type === "file") {
-      existingSha = current.sha;
-      try {
-        const parsed = JSON.parse(Buffer.from(String(current.content || "").replace(/\s/g, ""), "base64").toString("utf8"));
-        if (Array.isArray(parsed.releases)) releases = parsed.releases;
-      } catch { throw Object.assign(new Error("Файл .nexora/releases.json содержит некорректный JSON."), { status: 409 }); }
-    }
-  } catch (error) { if (error.status !== 404) throw error; }
-  if (releases.some(item => item.version === version)) return json({ error: "Эта версия уже опубликована. Увеличь номер версии перед новой загрузкой." }, 409);
   const release = { version, name, filename, size: bytes.length, contentType: "application/octet-stream", downloadUrl, objectKey, createdAt: new Date().toISOString() };
   const manifest = { schemaVersion: 1, platform: "NEXORA", repository: repository.full_name, releases: [...releases, release].slice(-100) };
   const saved = await githubRequest(apiPath, {
