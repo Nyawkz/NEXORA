@@ -5,7 +5,7 @@ const required = [
   "index.html", "about/index.html", "download/index.html", "library/index.html", "developers/index.html",
   "styles.css", "app.js", "manifest.json", "sw.js", ".nojekyll",
   "assets/nexora-mark.svg", "assets/nexora-app-icon.svg", "assets/github-mark.svg", "package-lock.json",
-  "firebase-client.js", "site-i18n.js", "site-session.js", "library.js", "developers.js", "github-api-config.js", "firestore.rules", "FIREBASE_GITHUB_SETUP.md", "workers/github-app/src/index.js", "workers/github-app/schema.sql", "workers/github-app/migrations/0002_developer_games.sql", "workers/github-app/wrangler.toml", "workers/github-app/README.md", "developers/add/index.html", "creator.js", "game/index.html", "game.js"
+  "firebase-client.js", "site-i18n.js", "site-session.js", "library.js", "developers.js", "firestore.rules"
 ];
 for (const file of required) await access(file);
 
@@ -78,36 +78,31 @@ const libraryPage = await readFile("library/index.html", "utf8");
 const developersPage = await readFile("developers/index.html", "utf8");
 const librarySource = await readFile("library.js", "utf8");
 const developersSource = await readFile("developers.js", "utf8");
-const creatorSource = await readFile("creator.js", "utf8");
-const gameSource = await readFile("game.js", "utf8");
 const firestoreRules = await readFile("firestore.rules", "utf8");
-const workerSource = await readFile("workers/github-app/src/index.js", "utf8");
 for (const marker of ['href="./library/"', 'href="./developers/"']) {
   if (!root.includes(marker)) throw new Error(`Missing library/developer navigation: ${marker}`);
 }
 for (const marker of ['id="library-state"', 'id="library-grid"', 'type="module"']) {
   if (!libraryPage.includes(marker)) throw new Error(`Missing library interface: ${marker}`);
 }
-for (const marker of ['id="github-connect"', 'id="github-status"', 'id="developer-projects"', 'id="github-app-install"', 'id="github-repositories"', 'type="module"']) {
-  if (!developersPage.includes(marker)) throw new Error(`Missing developer interface: ${marker}`);
+for (const marker of ['id="github-connect"', 'id="github-status"', 'type="module"']) {
+  if (!developersPage.includes(marker)) throw new Error(`Missing developer GitHub-link interface: ${marker}`);
 }
-if (!librarySource.includes('onSnapshot') || !librarySource.includes('users",user.uid,"library')) {
+if (!librarySource.includes("onSnapshot") || !librarySource.includes('users",user.uid,"library')) {
   throw new Error("Library must load account-owned games from Firestore.");
 }
-if (!developersPage.includes('id="add-game-button"') || !developersSource.includes('api("/games")') || !developersSource.includes('href="../game/?id="')) throw new Error("Developer hub must show owned games and link each game to its NEXORA page.");
-if (!creatorSource.includes('/github/repo-files') || !creatorSource.includes('coverPortrait') || !creatorSource.includes('coverLandscape') || !creatorSource.includes('executablePath') || !gameSource.includes('/archive')) throw new Error("Missing repository file picker, game metadata, artwork or archive download flow.");
-if (!developersSource.includes("linkWithPopup") || !developersSource.includes("GithubAuthProvider") || !developersSource.includes("GITHUB_API_BASE") || !authSource.includes("linkWithPopup") || developersSource.includes("linkWithRedirect") || authSource.includes("linkWithRedirect")) {
-  throw new Error("Developer hub must support linking GitHub OAuth to the signed-in NEXORA account.");
+if (!developersSource.includes("linkWithPopup") || !developersSource.includes("GithubAuthProvider") ||
+    !authSource.includes("linkWithPopup") || developersSource.includes("GITHUB_API_BASE")) {
+  throw new Error("Developer hub must support GitHub OAuth linking without a server bridge.");
 }
-if (!firestoreRules.includes('request.auth.uid == userId') || !firestoreRules.includes('allow create, update, delete: if false')) {
+if (!firestoreRules.includes("request.auth.uid == userId") || !firestoreRules.includes("allow create, update, delete: if false")) {
   throw new Error("Firestore ownership rules must restrict reads to the owner and prevent client-side grants.");
 }
-if (!workerSource.includes("securetoken@system.gserviceaccount.com") || !workerSource.includes("/github/install") || !workerSource.includes("/github/repos") || !workerSource.includes("/github/repo-files") || !workerSource.includes("/github/repo-asset") || !workerSource.includes("developer_games") || !workerSource.includes("GITHUB_APP_PRIVATE_KEY")) throw new Error("Missing secure GitHub App bridge endpoints or Firebase token verification.");
-console.log("NEXORA library, developer hub, GitHub OAuth and GitHub App bridge validation passed.");
+console.log("NEXORA library, developer hub and GitHub OAuth validation passed.");
 
-for (const file of ["auth.js", "firebase-client.js", "site-session.js", "library.js", "developers.js", "github-api-config.js", "workers/github-app/src/index.js", "site-i18n.js", "creator.js", "game.js"]) {
+for (const file of ["auth.js", "firebase-client.js", "site-session.js", "library.js", "developers.js", "site-i18n.js"]) {
   const source = await readFile(file, "utf8");
   const check = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: source, encoding: "utf8" });
   if (check.status !== 0) throw new Error(`JavaScript syntax check failed for ${file}: ${check.stderr || check.stdout}`);
 }
-console.log("NEXORA frontend and GitHub Worker JavaScript syntax checks passed.");
+console.log("NEXORA frontend JavaScript syntax checks passed.");
