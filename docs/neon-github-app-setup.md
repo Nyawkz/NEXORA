@@ -46,7 +46,7 @@ The existing Firebase Authentication flow remains in place. Firebase callable Fu
 
 ## Game build storage
 
-The production branch has a public-read Neon Object Storage bucket named `nexora-game-builds`. Neon injects the branch-scoped `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, and `AWS_REGION` values into the deployed Function; no storage key is exposed to the browser.
+The production branch has a public-read Neon Object Storage bucket named `nexora-game-builds`. The Function receives `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, and `AWS_REGION` as server-side secrets/configuration. The S3 access key is a scoped Neon credential with `storage:write`; no storage key is exposed to the browser.
 
 The developer page accepts `.zip`, `.7z`, `.exe`, `.msi`, `.apk`, `.dmg`, and `.tar.gz` files up to 250 MiB. The Function validates the Firebase user, signed GitHub App connection, and selected installation repository before uploading. It then writes the public download URL, filename, version, byte size, and timestamp to `.nexora/releases.json` in that repository. A version can be published only once; increment the semantic version for each new build.
 
