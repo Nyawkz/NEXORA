@@ -67,7 +67,7 @@ async function verifyFirebaseToken(token) {
   return { uid: payload.sub };
 }
 async function requireUser(request) {
-  const match = (request.headers.get("authorization") || "").match(/^Bearer\\s+(.+)$/i);
+  const match = (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i);
   if (!match) return null;
   try { return await verifyFirebaseToken(match[1]); }
   catch (error) {
@@ -199,7 +199,7 @@ async function saveMetadata(request) {
   let input;
   try { input = await request.json(); } catch { return json({ error: "Некорректный JSON." }, 400); }
   const fullName = cleanText(input?.repository, 200, "Репозиторий", true);
-  if (!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(fullName)) return json({ error: "Некорректное имя репозитория." }, 400);
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fullName)) return json({ error: "Некорректное имя репозитория." }, 400);
   const name = cleanText(input?.name, 80, "Название", true);
   const description = cleanText(input?.description || "", 1000, "Описание");
   const genre = cleanText(input?.genre || "", 48, "Жанр");
@@ -219,7 +219,7 @@ async function saveMetadata(request) {
   const saved = await githubRequest(apiPath, {
     token, method: "PUT", body: {
       message: "Update NEXORA game metadata: " + name,
-      content: Buffer.from(JSON.stringify(metadata, null, 2) + "\\n", "utf8").toString("base64"),
+      content: Buffer.from(JSON.stringify(metadata, null, 2) + "\n", "utf8").toString("base64"),
       ...(existingSha ? { sha: existingSha } : {})
     }
   });
