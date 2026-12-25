@@ -55,10 +55,11 @@ From the repository root:
 cd functions
 npm install
 cd ..
+# Keep functions/package-lock.json committed after the first install.
 firebase deploy --only functions
 ```
 
-The first deployment requires a Firebase project with Cloud Functions billing and the required Google Cloud APIs enabled. The deployed setup URL must match the GitHub App Setup URL exactly.
+The first deployment requires a Firebase project with Cloud Functions billing and the required Google Cloud APIs enabled. The first `npm install` creates `functions/package-lock.json`; keep that lockfile committed for reproducible backend installs. The root `package-lock.json` remains in place for the GitHub Pages workflow. The deployed setup URL must match the GitHub App Setup URL exactly.
 
 ## 4. Install and test
 
