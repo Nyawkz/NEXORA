@@ -190,6 +190,58 @@ appInstallButton.addEventListener("click", async () => {
 
 repositorySelect.addEventListener("change", () => {
   saveButton.disabled = !activeUser || !repositorySelect.value;
+  updateBuildControls();
+});
+for (const input of [nameInput, versionInput]) input.addEventListener("input", updateBuildControls);
+buildFileInput.addEventListener("change", updateBuildControls);
+
+buildUploadButton.addEventListener("click", async () => {
+  const file = buildFileInput.files?.[0];
+  if (!activeUser || !repositorySelect.value || !file) return;
+  if (file.size <= 0 || file.size > MAX_BUILD_BYTES) {
+    setBuildStatus("Файл пустой или превышает лимит 250 МБ.", "error");
+    return;
+  }
+  if (!/\\.(zip|7z|exe|msi|apk|dmg|tar\\.gz)$/i.test(file.name)) {
+    setBuildStatus("Формат не поддерживается. Используй ZIP, 7Z, EXE, MSI, APK, DMG или TAR.GZ.", "error");
+    return;
+  }
+  const params = new URLSearchParams({
+    repository: repositorySelect.value,
+    name: nameInput.value.trim(),
+    version: versionInput.value.trim(),
+    filename: file.name
+  });
+  buildUploadButton.disabled = true;
+  buildUploadButton.textContent = t("Загружаем…");
+  setBuildStatus("Загружаем сборку в защищённое хранилище NEXORA. Не закрывай страницу…");
+  try {
+    const headers = {
+      Authorization: "Bearer " + await activeUser.getIdToken(),
+      "Content-Type": "application/octet-stream"
+    };
+    const connection = localStorage.getItem("nexoraGithubAppConnection");
+    if (connection) headers["X-Nexora-Connection"] = connection;
+    const response = await fetch(API_URL + "/github/game-build?" + params.toString(), {
+      method: "POST", headers, body: file, cache: "no-store", credentials: "omit"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const code = response.status === 401 ? "unauthenticated" : response.status === 412 ? "failed-precondition" : response.status === 403 ? "permission-denied" : "internal";
+      throw Object.assign(new Error(data.error || "Не удалось опубликовать сборку."), { code });
+    }
+    setBuildStatus("Сборка " + data.version + " опубликована. Ссылка сохранена в " + data.manifestPath + ".", "connected", [
+      { url: data.downloadUrl, label: "Скачать сборку" },
+      { url: data.commitUrl, label: "Открыть коммит" }
+    ]);
+    buildFileInput.value = "";
+    updateBuildControls();
+  } catch (error) {
+    setBuildStatus(callableError(error), "error");
+  } finally {
+    buildUploadButton.textContent = t("Загрузить и опубликовать");
+    updateBuildControls();
+  }
 });
 
 saveButton.addEventListener("click", async () => {
