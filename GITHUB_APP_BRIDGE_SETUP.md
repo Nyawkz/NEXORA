@@ -1,0 +1,72 @@
+# NEXORA GitHub App Bridge
+
+This backend lets authenticated NEXORA developers install the NEXORA GitHub App, select one of the repositories granted to that installation, and save game metadata through the website UI. The browser never receives the GitHub App private key or an installation access token.
+
+## Architecture
+
+- Existing Firebase GitHub OAuth remains unchanged and is used only for GitHub identity linking.
+- Firebase Authentication protects callable functions.
+- Firebase Cloud Functions (Node.js 22, `europe-west1`) create installation links, list repositories, and commit metadata.
+- The GitHub App installation grants repository-scoped `Contents: Read and write` and `Metadata: Read-only`.
+- Metadata is stored in each selected repository at `.nexora/game.json`. NEXORA generates this file; developers edit ordinary form fields.
+- Firestore stores the installation ID under `users/{uid}/integrations/githubApp`. Installation state is short-lived and single-use.
+
+## 1. Create or configure the GitHub App
+
+Open https://github.com/settings/apps and create a GitHub App.
+
+Recommended settings:
+
+- GitHub App name: `NEXORA`
+- Homepage URL: `https://nyawkz.github.io/NEXORA/`
+- Setup URL: `https://europe-west1-nexora-15a7f.cloudfunctions.net/githubAppSetup`
+- Webhook: disabled for the first release
+- Repository permissions:
+  - Contents: Read and write
+  - Metadata: Read-only
+- Subscribe to no events for the first release.
+- Allow installation on any account.
+- Do not request organization administration, Actions, issues, or pull-request permissions.
+
+After creating the App, generate a private key. Keep the downloaded PEM file private.
+
+## 2. Configure Firebase secrets
+
+Install or update Firebase CLI, sign in, and select project `nexora-15a7f`. From the repository root, run:
+
+```bash
+firebase functions:secrets:set GITHUB_APP_ID
+firebase functions:secrets:set GITHUB_APP_PRIVATE_KEY
+firebase functions:secrets:set GITHUB_APP_SLUG
+```
+
+Enter:
+- `GITHUB_APP_ID`: the numeric App ID from the GitHub App settings.
+- `GITHUB_APP_PRIVATE_KEY`: the complete PEM private key, including BEGIN/END lines.
+- `GITHUB_APP_SLUG`: the URL slug from the GitHub App URL, not its display name.
+
+Never put these values in Git, GitHub Pages, browser code, screenshots, or chat messages.
+
+## 3. Deploy the backend
+
+From the repository root:
+
+```bash
+cd functions
+npm install
+cd ..
+firebase deploy --only functions
+```
+
+The first deployment requires a Firebase project with Cloud Functions billing and the required Google Cloud APIs enabled. The deployed setup URL must match the GitHub App Setup URL exactly.
+
+## 4. Install and test
+
+1. Open https://nyawkz.github.io/NEXORA/developers/.
+2. Sign in to NEXORA.
+3. Choose **Connect GitHub App**.
+4. GitHub displays the repository-selection screen. Select only the repositories NEXORA should manage.
+5. Return to NEXORA, choose a repository, enter the game's name, description, genre, and version, then save.
+6. Verify that the commit created or updated `.nexora/game.json` in that repository.
+
+The existing Firebase GitHub OAuth provider is not replaced. It can remain linked for identity purposes.
