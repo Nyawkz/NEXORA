@@ -12,18 +12,14 @@ The developer GitHub App bridge is deployed as the Neon Function `nexoraapi`.
 
 ## Neon secrets
 
-The following variables are already configured on the function:
+All required secrets are configured on the active function deployment:
 
 - `GITHUB_APP_ID`
 - `GITHUB_APP_SLUG`
+- `GITHUB_APP_PRIVATE_KEY`
 - `NEXORA_SIGNING_SECRET`
 
-One secret remains to be added manually because the private-key file is stored only on the developer's Windows PC:
-
-1. Open the Neon project → production branch → Functions → `nexoraapi` → Environment.
-2. Add a secret named `GITHUB_APP_PRIVATE_KEY`.
-3. Paste the complete contents of `nexora-developer-program.2026-12-25.private-key.pem`, including the BEGIN/END lines.
-4. Save the secret. Do not put this key in GitHub, source files, issues, or chat messages.
+The GitHub App private key remains server-side in Neon. Never put it in GitHub, source files, issues, or chat messages.
 
 ## GitHub App setup callback
 
@@ -42,5 +38,7 @@ Do not change the Setup URL before the website change is live: the callback retu
 - `GET /health` — health check.
 
 The function validates Firebase ID tokens against Google's published Secure Token certificates. Installation state and connection claims are HMAC-signed; no private key or GitHub installation token is sent to the browser. The browser stores only the signed, user-bound connection token in localStorage. The token expires after 90 days and can be renewed by reinstalling/reconnecting the GitHub App.
+
+When a developer saves a game's metadata, the API writes it to the selected repository at `.nexora/game.json` using the GitHub App installation token.
 
 The existing Firebase Authentication flow remains in place. Firebase callable Functions are no longer used by the updated developer page.
