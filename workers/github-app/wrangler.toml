@@ -4,5 +4,5 @@ compatibility_date = "2026-12-01"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "nexora-github-bridge"
-database_id = "REPLACE_AFTER_CREATING_D1"
+database_name = "nexora"
+database_id = "76c8a8b8-fc77-4540-8e32-ff8f7b95375f"
