@@ -36,10 +36,6 @@ Incluye:
 
 Las imágenes deben ser legibles y representar el juego real. Guárdalas en el repositorio y referencia sus rutas relativas en los metadatos.
 
-## IA y «vibe coding»
-
-Si una IA escribe o modifica el juego, debe conocer el contrato de empaquetado de NEXORA. Entrégale el documento completo [vibecode.md](vibecode.md), no solo un resumen. Pídele que inspeccione el repositorio, conserve su arquitectura, implemente el juego, actualice los metadatos y ejecute las comprobaciones. La IA no debe inventar rutas, afirmar que una compilación terminó correctamente sin ejecutarla, omitir dependencias ni sustituir una implementación real por marcadores provisionales.
-
 ## Descarga y ejecución
 
 NEXORA descarga el paquete completo o el archivo de la versión, no solamente el EXE. La aplicación conserva las rutas relativas y ejecuta el archivo indicado en `launch.executable` desde `launch.working_directory`. Todas las rutas deben permanecer dentro de la carpeta de instalación. El juego no debe depender de rutas privadas ni credenciales del ordenador del desarrollador.
