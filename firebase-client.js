@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import { getAuth, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+import { getFunctions } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-functions.js";
 
 export const firebaseConfig = {
   "apiKey": "AIzaSyCoe3EkTUE6dEqNnLVxiNLYPS_P-h28cl8",
@@ -13,4 +14,5 @@ export const firebaseConfig = {
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+export const functions = getFunctions(app, "europe-west1");
 await setPersistence(auth, browserLocalPersistence);
