@@ -36,6 +36,27 @@
     </div>
     <button id="github-connect" class="account-button github-connect-button" type="button" disabled><img src="../assets/github-mark.svg" alt=""><span>Подключить GitHub</span></button>
   </section>
+  <section class="developer-project-section github-app-panel">
+    <div class="developer-section-heading">
+      <div><span class="developer-kicker">REPOSITORY ACCESS</span><h2>Управление игрой через GitHub</h2><p>Подключи GitHub App, выбери репозиторий и редактируй данные игры прямо здесь. NEXORA сама создаст коммит.</p></div>
+      <span class="coming-soon-label">CONTENTS: WRITE</span>
+    </div>
+    <div class="github-app-connect-row">
+      <p>Доступ выдаётся только к выбранным тобой репозиториям. Существующая привязка GitHub через Firebase остаётся отдельной функцией.</p>
+      <button id="github-app-install" class="account-button github-connect-button" type="button" disabled><img src="../assets/github-mark.svg" alt=""><span>Подключить GitHub App</span></button>
+    </div>
+    <div id="github-app-status" class="integration-status" role="status" aria-live="polite">Проверяем подключение GitHub App…</div>
+    <div class="github-game-editor">
+      <label class="github-field"><span>Репозиторий</span><select id="github-repository" disabled><option value="">Сначала подключи GitHub App</option></select></label>
+      <div class="github-game-fields">
+        <label class="github-field"><span>Название игры</span><input id="github-game-name" type="text" maxlength="80" placeholder="Например, Starfall" autocomplete="off"></label>
+        <label class="github-field"><span>Жанр</span><input id="github-game-genre" type="text" maxlength="48" placeholder="Adventure" autocomplete="off"></label>
+        <label class="github-field"><span>Версия</span><input id="github-game-version" type="text" maxlength="24" value="1.0.0" autocomplete="off"></label>
+        <label class="github-field github-field-wide"><span>Описание</span><textarea id="github-game-description" rows="4" maxlength="1000" placeholder="Расскажи, что представляет собой игра…"></textarea></label>
+      </div>
+      <div class="github-game-save-row"><span>Сохранение создаёт или обновляет файл <code>.nexora/game.json</code> в выбранном репозитории.</span><button id="github-game-save" class="account-button" type="button" disabled>Сохранить в GitHub</button></div>
+    </div>
+  </section>
   <section class="developer-roadmap">
     <article><span>01</span><h3>Подготовка проекта</h3><p>Структура репозитория, описание игры и необходимые материалы.</p></article>
     <article><span>02</span><h3>Сборка игры</h3><p>Подготовка полного игрового пакета со всеми зависимостями и ресурсами.</p></article>
