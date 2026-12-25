@@ -4,12 +4,13 @@ This backend lets authenticated NEXORA developers install the NEXORA GitHub App,
 
 ## Architecture
 
-- Existing Firebase GitHub OAuth remains unchanged and is used only for GitHub identity linking.
+- GitHub OAuth is not required for developer features. The NEXORA GitHub App alone grants repository-scoped access.
 - Firebase Authentication protects callable functions.
 - Firebase Cloud Functions (Node.js 22, `europe-west1`) create installation links, list repositories, and commit metadata.
 - The GitHub App installation grants repository-scoped `Contents: Read and write` and `Metadata: Read-only`.
 - Metadata is stored in each selected repository at `.nexora/game.json`. NEXORA generates this file; developers edit ordinary form fields.
 - Firestore stores the installation ID under `users/{uid}/integrations/githubApp`. Installation state is short-lived and single-use.
+- The Windows desktop app calls the same Firebase callable functions as the website and polls `listGitHubAppRepositories` after installation. The local browser bridge and a second GitHub OAuth flow are not used for GitHub App setup.
 
 ## 1. Create or configure the GitHub App
 
@@ -70,4 +71,4 @@ The first deployment requires a Firebase project with Cloud Functions billing an
 5. Return to NEXORA, choose a repository, enter the game's name, description, genre, and version, then save.
 6. Verify that the commit created or updated `.nexora/game.json` in that repository.
 
-The existing Firebase GitHub OAuth provider is not replaced. It can remain linked for identity purposes.
+No separate GitHub OAuth link is needed for NEXORA developer access.
