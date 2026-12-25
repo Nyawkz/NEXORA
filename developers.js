@@ -202,7 +202,7 @@ buildUploadButton.addEventListener("click", async () => {
     setBuildStatus("Файл пустой или превышает лимит 250 МБ.", "error");
     return;
   }
-  if (!/\\.(zip|7z|exe|msi|apk|dmg|tar\\.gz)$/i.test(file.name)) {
+  if (!/\.(zip|7z|exe|msi|apk|dmg|tar\.gz)$/i.test(file.name)) {
     setBuildStatus("Формат не поддерживается. Используй ZIP, 7Z, EXE, MSI, APK, DMG или TAR.GZ.", "error");
     return;
   }
