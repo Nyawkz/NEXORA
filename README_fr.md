@@ -36,10 +36,6 @@ Fournissez :
 
 Les images doivent être lisibles et représenter fidèlement le jeu. Stockez-les dans le dépôt et indiquez leurs chemins relatifs dans les métadonnées.
 
-## IA et « vibe coding »
-
-Si une IA écrit ou modifie le jeu, elle doit connaître les règles de packaging de NEXORA. Donnez-lui le document complet [vibecode.md](vibecode.md), et non un simple résumé. Demandez-lui d'examiner le dépôt, de préserver son architecture, de réaliser le jeu, de mettre à jour les métadonnées et d'exécuter la liste de vérification. L'IA ne doit pas inventer des chemins, prétendre qu'une compilation a réussi sans l'avoir exécutée, oublier des dépendances ni remplacer une véritable implémentation par des espaces réservés.
-
 ## Téléchargement et lancement
 
 NEXORA télécharge le paquet complet ou l'archive de version, jamais uniquement l'EXE. L'application conserve les chemins relatifs et lance le fichier défini par `launch.executable` depuis `launch.working_directory`. Tous les chemins doivent rester dans le dossier d'installation du jeu. Le jeu ne doit pas dépendre des chemins personnels ou des identifiants du développeur.
