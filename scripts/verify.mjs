@@ -5,7 +5,8 @@ const required = [
   "index.html", "about/index.html", "download/index.html", "library/index.html", "developers/index.html",
   "styles.css", "app.js", "manifest.json", "sw.js", ".nojekyll",
   "assets/nexora-mark.svg", "assets/nexora-app-icon.svg", "assets/github-mark.svg", "package-lock.json",
-  "firebase-client.js", "site-i18n.js", "site-session.js", "library.js", "developers.js", "firestore.rules"
+  "firebase-client.js", "site-i18n.js", "site-session.js", "library.js", "developers.js", "firestore.rules",
+  "firebase.json", ".firebaserc", "functions/package.json", "functions/index.js", "GITHUB_APP_BRIDGE_SETUP.md"
 ];
 for (const file of required) await access(file);
 
@@ -100,7 +101,32 @@ if (!firestoreRules.includes("request.auth.uid == userId") || !firestoreRules.in
 }
 console.log("NEXORA library, developer hub and GitHub OAuth validation passed.");
 
-for (const file of ["auth.js", "firebase-client.js", "site-session.js", "library.js", "developers.js", "site-i18n.js"]) {
+const firebaseConfigFile = JSON.parse(await readFile("firebase.json", "utf8"));
+const firebaseProject = JSON.parse(await readFile(".firebaserc", "utf8"));
+const functionsPackage = JSON.parse(await readFile("functions/package.json", "utf8"));
+const githubBridge = await readFile("functions/index.js", "utf8");
+const githubBridgeGuide = await readFile("GITHUB_APP_BRIDGE_SETUP.md", "utf8");
+if (firebaseConfigFile.functions?.source !== "functions" || firebaseConfigFile.functions?.runtime !== "nodejs22") {
+  throw new Error("Firebase Functions must use the functions directory and Node.js 22.");
+}
+if (firebaseProject.projects?.default !== "nexora-15a7f") throw new Error("Firebase CLI default project must be NEXORA.");
+if (!functionsPackage.dependencies?.["firebase-admin"] || !functionsPackage.dependencies?.["firebase-functions"]) {
+  throw new Error("GitHub App backend dependencies are missing.");
+}
+for (const marker of ["createGitHubAppInstallUrl", "listGitHubAppRepositories", "saveGitHubGameMetadata", "githubAppSetup", "GITHUB_APP_PRIVATE_KEY", "githubAppInstallStates"]) {
+  if (!githubBridge.includes(marker)) throw new Error("Missing GitHub App backend feature: " + marker);
+}
+for (const marker of ["Contents: Read and write", "GITHUB_APP_ID", "GITHUB_APP_PRIVATE_KEY", "GITHUB_APP_SLUG", ".nexora/game.json"]) {
+  if (!githubBridgeGuide.includes(marker)) throw new Error("Missing GitHub App setup documentation: " + marker);
+}
+if (!developersSource.includes("httpsCallable") || !developersSource.includes("saveGitHubGameMetadata") ||
+    !developersPage.includes('id="github-app-install"') || !developersPage.includes('id="github-game-save"')) {
+  throw new Error("Developer UI is missing GitHub App installation or metadata management.");
+}
+console.log("NEXORA GitHub App backend and developer UI validation passed.");
+
+
+for (const file of ["auth.js", "firebase-client.js", "site-session.js", "library.js", "developers.js", "site-i18n.js", "functions/index.js"]) {
   const source = await readFile(file, "utf8");
   const check = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: source, encoding: "utf8" });
   if (check.status !== 0) throw new Error(`JavaScript syntax check failed for ${file}: ${check.stderr || check.stdout}`);
