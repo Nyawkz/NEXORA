@@ -87,7 +87,7 @@ for (const marker of ['href="./library/"', 'href="./developers/"']) {
 for (const marker of ['id="library-state"', 'id="library-grid"', 'type="module"']) {
   if (!libraryPage.includes(marker)) throw new Error(`Missing library interface: ${marker}`);
 }
-for (const marker of ['id="github-connect"', 'id="github-status"', 'id="github-app-install"', 'id="github-game-save"', 'type="module"']) {
+for (const marker of ['id="github-connect"', 'id="github-status"', 'id="github-app-install"', 'id="github-game-save"', 'id="github-build-file"', 'id="github-build-upload"', 'id="github-build-status"', 'type="module"']) {
   if (!developersPage.includes(marker)) throw new Error(`Missing developer interface: ${marker}`);
 }
 if (!librarySource.includes("onSnapshot") || !librarySource.includes('users",user.uid,"library')) {
@@ -107,13 +107,13 @@ if (firebaseProject.projects?.default !== "nexora-15a7f") throw new Error("Fireb
 
 const neonFunction = await readFile("neon/functions/nexoraapi/index.mjs", "utf8");
 const neonGuide = await readFile("docs/neon-github-app-setup.md", "utf8");
-for (const marker of ['"/health"', '"/github/install-url"', '"/github/setup"', '"/github/repositories"', '"/github/game-metadata"', "GITHUB_APP_PRIVATE_KEY", "NEXORA_SIGNING_SECRET"]) {
+for (const marker of ['"/health"', '"/github/install-url"', '"/github/setup"', '"/github/repositories"', '"/github/game-metadata"', '"/github/game-build"', "nexora-game-builds", "MAX_BUILD_BYTES", "GITHUB_APP_PRIVATE_KEY", "NEXORA_SIGNING_SECRET"]) {
   if (!neonFunction.includes(marker)) throw new Error("Missing Neon GitHub App API feature or secret: " + marker);
 }
 for (const marker of ["GITHUB_APP_ID", "GITHUB_APP_PRIVATE_KEY", "GITHUB_APP_SLUG", ".nexora/game.json", "github/setup"]) {
   if (!neonGuide.includes(marker)) throw new Error("Missing Neon GitHub App setup documentation: " + marker);
 }
-for (const marker of ["API_URL", "/github/install-url", "/github/repositories", "/github/game-metadata", "X-Nexora-Connection", "nexoraGithubAppConnection"]) {
+for (const marker of ["API_URL", "/github/install-url", "/github/repositories", "/github/game-metadata", "/github/game-build", "X-Nexora-Connection", "nexoraGithubAppConnection", "github-build-file", "github-build-upload"]) {
   if (!developersSource.includes(marker)) throw new Error("Developer UI is missing Neon API integration: " + marker);
 }
 console.log("NEXORA Neon GitHub App backend and developer UI validation passed.");

@@ -11,6 +11,11 @@ const nameInput = document.querySelector("#github-game-name");
 const descriptionInput = document.querySelector("#github-game-description");
 const genreInput = document.querySelector("#github-game-genre");
 const versionInput = document.querySelector("#github-game-version");
+const buildFileInput = document.querySelector("#github-build-file");
+const buildFileInfo = document.querySelector("#github-build-file-info");
+const buildUploadButton = document.querySelector("#github-build-upload");
+const buildStatus = document.querySelector("#github-build-status");
+const MAX_BUILD_BYTES = 250 * 1024 * 1024;
 let activeUser = null;
 let repositoriesLoaded = false;
 
@@ -75,6 +80,27 @@ function renderGitHub(user) {
   }
   appInstallButton.disabled = !user;
   saveButton.disabled = !user || !repositorySelect.value;
+  updateBuildControls();
+}
+function updateBuildControls() {
+  const file = buildFileInput.files?.[0];
+  const ready = Boolean(activeUser && repositorySelect.value && file && nameInput.value.trim() && versionInput.value.trim());
+  buildUploadButton.disabled = !ready;
+  if (file) buildFileInfo.textContent = file.name + " · " + (file.size / 1024 / 1024).toFixed(1) + " МБ";
+  else buildFileInfo.textContent = "Файл не выбран";
+}
+function setBuildStatus(message, kind = "", links = []) {
+  buildStatus.replaceChildren(document.createTextNode(t(message)));
+  buildStatus.className = "integration-status" + (kind ? " " + kind : "");
+  for (const item of links) {
+    const link = document.createElement("a");
+    link.href = item.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.className = "github-commit-link";
+    link.textContent = t(item.label);
+    buildStatus.append(link);
+  }
 }
 function callableError(error) {
   const code = error?.code || "";
@@ -164,6 +190,58 @@ appInstallButton.addEventListener("click", async () => {
 
 repositorySelect.addEventListener("change", () => {
   saveButton.disabled = !activeUser || !repositorySelect.value;
+  updateBuildControls();
+});
+for (const input of [nameInput, versionInput]) input.addEventListener("input", updateBuildControls);
+buildFileInput.addEventListener("change", updateBuildControls);
+
+buildUploadButton.addEventListener("click", async () => {
+  const file = buildFileInput.files?.[0];
+  if (!activeUser || !repositorySelect.value || !file) return;
+  if (file.size <= 0 || file.size > MAX_BUILD_BYTES) {
+    setBuildStatus("Файл пустой или превышает лимит 250 МБ.", "error");
+    return;
+  }
+  if (!/\.(zip|7z|exe|msi|apk|dmg|tar\.gz)$/i.test(file.name)) {
+    setBuildStatus("Формат не поддерживается. Используй ZIP, 7Z, EXE, MSI, APK, DMG или TAR.GZ.", "error");
+    return;
+  }
+  const params = new URLSearchParams({
+    repository: repositorySelect.value,
+    name: nameInput.value.trim(),
+    version: versionInput.value.trim(),
+    filename: file.name
+  });
+  buildUploadButton.disabled = true;
+  buildUploadButton.textContent = t("Загружаем…");
+  setBuildStatus("Загружаем сборку в защищённое хранилище NEXORA. Не закрывай страницу…");
+  try {
+    const headers = {
+      Authorization: "Bearer " + await activeUser.getIdToken(),
+      "Content-Type": "application/octet-stream"
+    };
+    const connection = localStorage.getItem("nexoraGithubAppConnection");
+    if (connection) headers["X-Nexora-Connection"] = connection;
+    const response = await fetch(API_URL + "/github/game-build?" + params.toString(), {
+      method: "POST", headers, body: file, cache: "no-store", credentials: "omit"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const code = response.status === 401 ? "unauthenticated" : response.status === 412 ? "failed-precondition" : response.status === 403 ? "permission-denied" : "internal";
+      throw Object.assign(new Error(data.error || "Не удалось опубликовать сборку."), { code });
+    }
+    setBuildStatus("Сборка " + data.version + " опубликована. Ссылка сохранена в " + data.manifestPath + ".", "connected", [
+      { url: data.downloadUrl, label: "Скачать сборку" },
+      { url: data.commitUrl, label: "Открыть коммит" }
+    ]);
+    buildFileInput.value = "";
+    updateBuildControls();
+  } catch (error) {
+    setBuildStatus(callableError(error), "error");
+  } finally {
+    buildUploadButton.textContent = t("Загрузить и опубликовать");
+    updateBuildControls();
+  }
 });
 
 saveButton.addEventListener("click", async () => {

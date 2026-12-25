@@ -278,3 +278,16 @@ body:has(.developer-main),body:has(.account-main){background:
   .github-game-fields{grid-template-columns:1fr}
   .github-field-wide{grid-column:auto}
 }
+
+/* NEXORA game build publishing */
+.github-build-upload{display:grid;gap:14px;padding:22px;border:1px solid #49385f;border-radius:14px;background:linear-gradient(130deg,#171222,#100e19)}
+.github-build-upload h3{margin:8px 0;color:#f2ecff;font-size:18px}
+.github-build-upload p{max-width:680px;margin:0;color:#a59bb5;font-size:12px;line-height:1.7}
+.github-build-upload code{color:#c3a9ff}
+.github-build-file input{padding:10px;background:#0b0911}
+.github-build-file input::file-selector-button{margin-right:12px;padding:9px 12px;border:1px solid #57446e;border-radius:7px;background:#241a34;color:#e8ddff;cursor:pointer}
+.github-build-upload-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.github-build-upload-row>span{color:#91869f;font-size:11px;overflow-wrap:anywhere}
+.github-build-upload-row .account-button{width:auto;min-width:210px;white-space:nowrap}
+.github-build-upload .integration-status{margin:0}
+@media(max-width:760px){.github-build-upload-row{align-items:stretch;flex-direction:column}.github-build-upload-row .account-button{width:100%}}
