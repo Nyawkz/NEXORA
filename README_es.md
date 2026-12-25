@@ -7,7 +7,7 @@ NEXORA es una plataforma para descubrir, presentar y distribuir videojuegos. Los
 
 ## Bienvenido
 
-NEXORA acepta juegos creados individualmente, por equipos, con ayuda de IA o generados íntegramente mediante IA. **NEXORA mantiene una postura neutral respecto a los juegos creados con inteligencia artificial.** No rechazamos un juego por el mero hecho de haber utilizado un asistente de IA. Todos los proyectos deben cumplir los mismos requisitos: funcionar, estar completos, describir sus características con honestidad y respetar la legislación aplicable y las normas de contenido y seguridad de NEXORA.
+
 
 ## La idea principal
 
