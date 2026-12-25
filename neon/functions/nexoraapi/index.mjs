@@ -225,6 +225,116 @@ async function saveMetadata(request) {
   });
   return json({ success: true, path, commitUrl: saved.commit?.html_url || repository.html_url, commitSha: saved.commit?.sha || "" });
 }
+
+const BUILD_BUCKET = "nexora-game-builds";
+const MAX_BUILD_BYTES = 250 * 1024 * 1024;
+
+function awsEncode(value) {
+  return encodeURIComponent(value).replace(/[!'()*]/g, char => "%" + char.charCodeAt(0).toString(16).toUpperCase());
+}
+function hmacBuffer(key, value) {
+  return crypto.createHmac("sha256", key).update(value).digest();
+}
+function s3PresignedPutUrl(objectKey, expiresSeconds = 900) {
+  const endpoint = process.env.AWS_ENDPOINT_URL_S3;
+  const accessKey = process.env.AWS_ACCESS_KEY_ID;
+  const secretKey = process.env.AWS_SECRET_ACCESS_KEY;
+  const region = process.env.AWS_REGION;
+  if (!endpoint || !accessKey || !secretKey || !region) throw new Error("Neon Object Storage credentials are not available in this function.");
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const scope = dateStamp + "/" + region + "/s3/aws4_request";
+  const base = new URL(endpoint);
+  const keyPath = objectKey.split("/").map(awsEncode).join("/");
+  const canonicalUri = (base.pathname.replace(/\/$/, "") + "/" + awsEncode(BUILD_BUCKET) + "/" + keyPath) || "/";
+  const credential = accessKey + "/" + scope;
+  const query = [
+    ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
+    ["X-Amz-Credential", credential],
+    ["X-Amz-Date", amzDate],
+    ["X-Amz-Expires", String(expiresSeconds)],
+    ["X-Amz-SignedHeaders", "host"]
+  ].map(([key, value]) => awsEncode(key) + "=" + awsEncode(value)).sort().join("&");
+  const canonicalRequest = ["PUT", canonicalUri, query, "host:" + base.host + "\n", "host", "UNSIGNED-PAYLOAD"].join("\n");
+  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, crypto.createHash("sha256").update(canonicalRequest).digest("hex")].join("\n");
+  const dateKey = hmacBuffer("AWS4" + secretKey, dateStamp);
+  const regionKey = hmacBuffer(dateKey, region);
+  const serviceKey = hmacBuffer(regionKey, "s3");
+  const signingKey = hmacBuffer(serviceKey, "aws4_request");
+  const signature = hmacBuffer(signingKey, stringToSign).toString("hex");
+  return base.origin + canonicalUri + "?" + query + "&X-Amz-Signature=" + signature;
+}
+function publicBuildUrl(objectKey) {
+  const endpoint = new URL(process.env.AWS_ENDPOINT_URL_S3);
+  return endpoint.origin + endpoint.pathname.replace(/\/$/, "") + "/" +
+    awsEncode(BUILD_BUCKET) + "/" + objectKey.split("/").map(awsEncode).join("/");
+}
+async function publishBuild(request) {
+  const user = await requireUser(request);
+  if (!user) return json({ error: "Сначала войди в NEXORA." }, 401);
+  const connection = verifyConnection(request, user.uid);
+  if (!connection) return json({ error: "Сначала подключи GitHub App." }, 412);
+  const url = new URL(request.url);
+  const fullName = cleanText(url.searchParams.get("repository") || "", 200, "Репозиторий", true);
+  const name = cleanText(url.searchParams.get("name") || "", 80, "Название", true);
+  const version = cleanText(url.searchParams.get("version") || "", 24, "Версия", true);
+  const originalFilename = cleanText(url.searchParams.get("filename") || "", 180, "Имя файла", true);
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fullName)) return json({ error: "Некорректное имя репозитория." }, 400);
+  if (!/^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?$/.test(version)) return json({ error: "Версия должна быть в формате 1.2.3." }, 400);
+  const filename = originalFilename.split(/[\\/]/).pop().replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+/, "").slice(0, 120);
+  if (!filename || !/\.(zip|7z|exe|msi|apk|dmg|tar\.gz)$/i.test(filename)) return json({ error: "Поддерживаются ZIP, 7Z, EXE, MSI, APK, DMG и TAR.GZ." }, 400);
+  const size = Number(request.headers.get("content-length") || 0);
+  if (!request.body || !Number.isSafeInteger(size) || size <= 0) return json({ error: "Файл пустой или сервер не получил его размер." }, 400);
+  if (size > MAX_BUILD_BYTES) return json({ error: "Максимальный размер одной сборки — 250 МБ." }, 413);
+  const token = await installationToken(connection.installationId);
+  const installed = await listInstallationRepositories(token);
+  const repository = installed.find(repo => repo.full_name.toLowerCase() === fullName.toLowerCase());
+  if (!repository) return json({ error: "Этот репозиторий не доступен установленному NEXORA GitHub App." }, 403);
+  const safeOwner = repository.owner.login.toLowerCase();
+  const safeRepo = repository.name.toLowerCase();
+  const uidHash = crypto.createHash("sha256").update(user.uid).digest("hex").slice(0, 16);
+  const objectKey = "games/" + uidHash + "/" + safeOwner + "/" + safeRepo + "/" + version + "/" + Date.now() + "-" + filename;
+  const bytes = Buffer.from(await request.arrayBuffer());
+  if (bytes.length !== size) return json({ error: "Размер загруженного файла не совпал с ожидаемым." }, 400);
+  const uploaded = await fetch(s3PresignedPutUrl(objectKey), {
+    method: "PUT",
+    headers: { "Content-Type": "application/octet-stream", "Content-Length": String(bytes.length) },
+    body: bytes
+  });
+  if (!uploaded.ok) {
+    const details = await uploaded.text().catch(() => "");
+    console.error("NEXORA build storage upload failed:", uploaded.status, details.slice(0, 500));
+    return json({ error: "Не удалось сохранить сборку в хранилище NEXORA." }, 502);
+  }
+  const downloadUrl = publicBuildUrl(objectKey);
+  const releasesPath = ".nexora/releases.json";
+  const apiPath = "/repos/" + encodeURIComponent(repository.owner.login) + "/" + encodeURIComponent(repository.name) + "/contents/" + releasesPath.split("/").map(encodeURIComponent).join("/");
+  let existingSha;
+  let releases = [];
+  try {
+    const current = await githubRequest(apiPath, { token });
+    if (current.type === "file") {
+      existingSha = current.sha;
+      try {
+        const parsed = JSON.parse(Buffer.from(String(current.content || "").replace(/\s/g, ""), "base64").toString("utf8"));
+        if (Array.isArray(parsed.releases)) releases = parsed.releases;
+      } catch { throw Object.assign(new Error("Файл .nexora/releases.json содержит некорректный JSON."), { status: 409 }); }
+    }
+  } catch (error) { if (error.status !== 404) throw error; }
+  if (releases.some(item => item.version === version)) return json({ error: "Эта версия уже опубликована. Увеличь номер версии перед новой загрузкой." }, 409);
+  const release = { version, name, filename, size: bytes.length, contentType: "application/octet-stream", downloadUrl, objectKey, createdAt: new Date().toISOString() };
+  const manifest = { schemaVersion: 1, platform: "NEXORA", repository: repository.full_name, releases: [...releases, release].slice(-100) };
+  const saved = await githubRequest(apiPath, {
+    token, method: "PUT", body: {
+      message: "Publish NEXORA build: " + name + " " + version,
+      content: Buffer.from(JSON.stringify(manifest, null, 2) + "\n", "utf8").toString("base64"),
+      ...(existingSha ? { sha: existingSha } : {})
+    }
+  });
+  return json({ success: true, version, filename, size: bytes.length, downloadUrl, manifestPath: releasesPath, commitUrl: saved.commit?.html_url || repository.html_url, commitSha: saved.commit?.sha || "" });
+}
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
@@ -245,6 +355,7 @@ export default {
       if (request.method === "POST" && url.pathname === "/github/install-url") response = await installUrl(request);
       else if (request.method === "GET" && url.pathname === "/github/repositories") response = await repositories(request);
       else if (request.method === "POST" && url.pathname === "/github/game-metadata") response = await saveMetadata(request);
+      else if (request.method === "POST" && url.pathname === "/github/game-build") response = await publishBuild(request);
       else return json({ error: "Not found." }, 404, headers);
       return new Response(response.body, { status: response.status, headers: { ...Object.fromEntries(response.headers), ...headers } });
     } catch (error) {
