@@ -311,9 +311,21 @@ async function publishBuild(request) {
   } catch (error) { if (error.status !== 404) throw error; }
   if (releases.some(item => item.version === version)) return json({ error: "Эта версия уже опубликована. Увеличь номер версии перед новой загрузкой." }, 409);
 
-  const bytes = Buffer.from(await request.arrayBuffer());
+  const reader = request.body.getReader();
+  const chunks = [];
+  let received = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    received += part.value.byteLength;
+    if (received > MAX_BUILD_BYTES) {
+      await reader.cancel().catch(() => {});
+      return json({ error: "Максимальный размер одной сборки — 250 МБ." }, 413);
+    }
+    chunks.push(Buffer.from(part.value));
+  }
+  const bytes = Buffer.concat(chunks, received);
   if (bytes.length <= 0) return json({ error: "Файл пустой." }, 400);
-  if (bytes.length > MAX_BUILD_BYTES) return json({ error: "Максимальный размер одной сборки — 250 МБ." }, 413);
   if (declaredSize !== null && bytes.length !== declaredSize) return json({ error: "Размер загруженного файла не совпал с ожидаемым." }, 400);
   const objectKey = "games/" + uidHash + "/" + safeOwner + "/" + safeRepo + "/" + version + "/" + Date.now() + "-" + filename;
   const uploaded = await fetch(s3PresignedPutUrl(objectKey), {
