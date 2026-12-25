@@ -107,7 +107,7 @@ if (firebaseProject.projects?.default !== "nexora-15a7f") throw new Error("Fireb
 
 const neonFunction = await readFile("neon/functions/nexoraapi/index.mjs", "utf8");
 const neonGuide = await readFile("docs/neon-github-app-setup.md", "utf8");
-for (const marker of ['"/health"', '"/github/install-url"', '"/github/setup"', '"/github/repositories"', '"/github/game-metadata"', "GITHUB_APP_PRIVATE_KEY", "NEXORA_SIGNING_SECRET"]) {
+for (const marker of ['"/health"', '"/github/install-url"', '"/github/setup"', '"/github/repositories"', '"/github/game-metadata"', '"/github/game-build"', "nexora-game-builds", "MAX_BUILD_BYTES", "GITHUB_APP_PRIVATE_KEY", "NEXORA_SIGNING_SECRET"]) {
   if (!neonFunction.includes(marker)) throw new Error("Missing Neon GitHub App API feature or secret: " + marker);
 }
 for (const marker of ["GITHUB_APP_ID", "GITHUB_APP_PRIVATE_KEY", "GITHUB_APP_SLUG", ".nexora/game.json", "github/setup"]) {
