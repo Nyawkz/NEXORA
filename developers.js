@@ -1,4 +1,4 @@
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import { onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-functions.js";
 import { auth } from "./firebase-client.js";
 
@@ -94,7 +94,7 @@ function callableError(error) {
   return error?.message || "Не удалось выполнить запрос к GitHub.";
 }
 async function loadRepositories() {
-  if (!activeUser) return;
+  if (!activeUser) return false;
   setAppStatus("Проверяем доступные репозитории…");
   try {
     const response = await callFunction("listGitHubAppRepositories");
@@ -116,6 +116,7 @@ async function loadRepositories() {
       ? "GitHub App подключён."
       : "GitHub App подключён, но доступных репозиториев нет.", repositories.length ? "connected" : "warning");
     saveButton.disabled = !repositorySelect.value;
+    return true;
   } catch (error) {
     repositorySelect.replaceChildren();
     const option = document.createElement("option");
@@ -125,11 +126,12 @@ async function loadRepositories() {
     repositorySelect.disabled = true;
     repositoriesLoaded = false;
     const message = callableError(error);
-    setAppStatus(message, message.includes("пока не развёрнут") ? "warning" : "warning");
+    setAppStatus(message, "warning");
+    return false;
   }
 }
 
-appInstallButton.addEventListener("click", async () => {
+async function startGitHubAppInstall() {
   if (!activeUser) return;
   appInstallButton.disabled = true;
   setAppStatus("Готовим безопасное подключение GitHub App…");
@@ -141,7 +143,9 @@ appInstallButton.addEventListener("click", async () => {
     setAppStatus(callableError(error), "error");
     appInstallButton.disabled = false;
   }
-});
+}
+
+appInstallButton.addEventListener("click", startGitHubAppInstall);
 
 repositorySelect.addEventListener("change", () => {
   saveButton.disabled = !activeUser || !repositorySelect.value;
@@ -221,13 +225,44 @@ saveButton.addEventListener("click", async () => {
   }
 });
 
-onAuthStateChanged(auth, user => {
+let desktopHandoffError = "";
+const pageParams = new URLSearchParams(window.location.search);
+const autoConnectGitHubApp = pageParams.get("connect") === "github-app";
+
+if (pageParams.has("desktop_login")) {
+  const code = pageParams.get("desktop_login") || "";
+  try {
+    setAppStatus("Подключаем сайт к аккаунту NEXORA из приложения…");
+    const response = await callFunction("exchangeDesktopLoginHandoff", { code });
+    if (!response.data?.customToken) throw new Error("Сервер не вернул токен входа.");
+    await signInWithCustomToken(auth, response.data.customToken);
+    pageParams.delete("desktop_login");
+    const nextUrl = pageParams.toString()
+      ? window.location.pathname + "?" + pageParams.toString()
+      : window.location.pathname;
+    history.replaceState({}, "", nextUrl);
+  } catch (error) {
+    desktopHandoffError = callableError(error);
+    setAppStatus(desktopHandoffError, "error");
+  }
+}
+
+onAuthStateChanged(auth, async user => {
   activeUser = user;
   renderGitHub(user);
   if (user) {
-    loadRepositories();
+    const connected = await loadRepositories();
+    if (autoConnectGitHubApp) {
+      pageParams.delete("connect");
+      const nextUrl = pageParams.toString()
+        ? window.location.pathname + "?" + pageParams.toString()
+        : window.location.pathname;
+      history.replaceState({}, "", nextUrl);
+      if (!connected) await startGitHubAppInstall();
+    }
   } else {
     repositorySelect.disabled = true;
-    setAppStatus("Войди в NEXORA, чтобы подключить GitHub App.", "warning");
+    if (!desktopHandoffError)
+      setAppStatus("Войди в NEXORA, чтобы подключить GitHub App.", "warning");
   }
 });
