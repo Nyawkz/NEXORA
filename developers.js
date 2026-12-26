@@ -91,6 +91,7 @@ function callableError(error) {
   if (code.includes("failed-precondition")) return "Сначала подключи GitHub App.";
   if (code.includes("permission-denied")) return "У NEXORA нет доступа к выбранному репозиторию. Проверь разрешения GitHub App.";
   if (code.includes("unavailable") || code.includes("not-found")) return "Сервер GitHub App пока не развёрнут или недоступен.";
+  if (code.includes("internal")) return "Внутренняя ошибка Cloud Functions. Проверь публикацию функций NEXORA и настройки секретов GitHub App.";
   return error?.message || "Не удалось выполнить запрос к GitHub.";
 }
 async function loadRepositories() {
