@@ -10,7 +10,10 @@ This backend lets authenticated NEXORA developers install the NEXORA GitHub App,
 - The GitHub App installation grants repository-scoped `Contents: Read and write` and `Metadata: Read-only`.
 - Metadata is stored in each selected repository at `.nexora/game.json`. NEXORA generates this file; developers edit ordinary form fields.
 - Firestore stores the installation ID under `users/{uid}/integrations/githubApp`. Installation state is short-lived and single-use.
-- The Windows desktop app calls the same Firebase callable functions as the website and polls `listGitHubAppRepositories` after installation. The local browser bridge and a second GitHub OAuth flow are not used for GitHub App setup.
+- The Windows app and website share the same Firebase UID. When GitHub App setup starts in the desktop app, `createDesktopLoginHandoff` creates a random, single-use code (2-minute lifetime) bound to the authenticated UID. The website exchanges it through `exchangeDesktopLoginHandoff` for a Firebase custom token, signs into that same UID, and automatically starts GitHub App installation if it is not already connected.
+- Both clients then read the same Firestore integration through `listGitHubAppRepositories`. The desktop polls this callable after the browser flow; the website refreshes its repository list after the GitHub callback.
+- The handoff code is stored only as a SHA-256 hash in Firestore. The custom token is returned only to the browser over the callable response; neither the Firebase refresh token nor GitHub App private key is put in the URL.
+- The local browser bridge is used only for website-to-desktop session synchronization. It is not the source of truth for GitHub App connection state.
 
 ## 1. Create or configure the GitHub App
 
