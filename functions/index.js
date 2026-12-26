@@ -1,6 +1,7 @@
 const crypto = require("node:crypto");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
+const { getAuth } = require("firebase-admin/auth");
 const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 
@@ -16,6 +17,39 @@ function requiredAuth(request) {
   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Войди в NEXORA.");
   return request.auth.uid;
 }
+
+exports.createDesktopLoginHandoff = onCall({ region: REGION }, async request => {
+  const uid = requiredAuth(request);
+  const code = crypto.randomBytes(32).toString("hex");
+  const codeHash = crypto.createHash("sha256").update(code).digest("hex");
+  await db.collection("desktopLoginHandoffs").doc(codeHash).set({
+    uid,
+    createdAt: Timestamp.now(),
+    expiresAt: Timestamp.fromMillis(Date.now() + 2 * 60 * 1000)
+  });
+  return { url: SITE_URL + "?desktop_login=" + encodeURIComponent(code) + "&connect=github-app" };
+});
+
+exports.exchangeDesktopLoginHandoff = onCall({ region: REGION }, async request => {
+  const code = typeof request.data?.code === "string" ? request.data.code : "";
+  if (!/^[a-f0-9]{64}$/.test(code))
+    throw new HttpsError("invalid-argument", "Код входа NEXORA недействителен.");
+
+  const codeHash = crypto.createHash("sha256").update(code).digest("hex");
+  const handoffRef = db.collection("desktopLoginHandoffs").doc(codeHash);
+  const uid = await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(handoffRef);
+    if (!snapshot.exists) return null;
+    const data = snapshot.data();
+    transaction.delete(handoffRef);
+    if (!data.uid || !data.expiresAt || data.expiresAt.toMillis() < Date.now()) return null;
+    return data.uid;
+  });
+
+  if (!uid) throw new HttpsError("deadline-exceeded", "Ссылка входа истекла или уже использована. Повтори подключение из приложения.");
+  const customToken = await getAuth().createCustomToken(uid);
+  return { customToken };
+});
 
 function base64url(value) {
   return Buffer.from(value).toString("base64url");
