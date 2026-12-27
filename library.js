@@ -1,5 +1,5 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-import { collection, onSnapshot, query, orderBy, doc, setDoc } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+import { collection, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 import { auth, db } from "./firebase-client.js";
 
 const state = document.querySelector("#library-state");
@@ -7,11 +7,12 @@ const grid = document.querySelector("#library-grid");
 const count = document.querySelector("#library-count");
 const sync = document.querySelector("#library-sync");
 const API_URL = "https://br-mute-wave-bhishee2-nexoraapi.compute.c-10.eu-central-1.aws.neon.tech";
-let stops = [];
+let stopListening = null;
 let purchased = [];
 let installed = [];
 let activeUser = null;
 const t = value => window.NexoraI18n?.t(value) ?? value;
+const storageKey = () => activeUser ? "nexoraInstalledGames:" + activeUser.uid : "";
 
 function showState(title, copy, symbol = "◈") {
   state.hidden = false;
@@ -36,6 +37,14 @@ function compareVersions(left, right) {
   }
   return 0;
 }
+function loadInstalled() {
+  try { installed = JSON.parse(localStorage.getItem(storageKey()) || "[]"); }
+  catch { installed = []; }
+  if (!Array.isArray(installed)) installed = [];
+}
+function saveInstalled() {
+  localStorage.setItem(storageKey(), JSON.stringify(installed));
+}
 async function requestLatest(repository) {
   const githubToken = sessionStorage.getItem("nexoraGithubOAuthToken");
   if (!githubToken || !activeUser) return null;
@@ -53,7 +62,7 @@ async function requestLatest(repository) {
 function render() {
   const entries = [
     ...purchased.map(item => ({ ...item.data(), id: item.id, source: "purchase" })),
-    ...installed.map(item => ({ ...item.data(), id: item.id, source: "installed" }))
+    ...installed.map(item => ({ ...item, source: "installed" }))
   ];
   state.hidden = entries.length > 0;
   grid.replaceChildren();
@@ -114,27 +123,24 @@ async function checkForUpdate(game, button, meta) {
       meta.textContent = "Доступна версия " + remoteVersion;
       button.disabled = false;
       button.textContent = "Обновить";
-      button.addEventListener("click", async () => {
+      button.addEventListener("click", () => {
         button.disabled = true;
         button.textContent = "Обновляем…";
-        try {
-          const fresh = latest.metadata;
-          await setDoc(doc(db, "users", activeUser.uid, "installedGames", game.id), {
-            title: fresh.name || game.title,
-            version: remoteVersion,
-            installedVersion: remoteVersion,
-            latestVersion: remoteVersion,
-            launchUrl: fresh.launchUrl || game.launchUrl,
-            description: fresh.description || "",
-            genre: fresh.genre || ""
-          }, { merge: true });
-          button.textContent = "Обновлено";
-          meta.textContent = "Установлена версия " + remoteVersion;
-        } catch (error) {
-          console.error("NEXORA game update failed:", error);
-          button.disabled = false;
-          button.textContent = "Повторить обновление";
-        }
+        const index = installed.findIndex(item => item.sourceRepository === game.sourceRepository);
+        if (index < 0) return;
+        const fresh = latest.metadata;
+        installed[index] = {
+          ...installed[index],
+          title: fresh.name || game.title,
+          version: remoteVersion,
+          installedVersion: remoteVersion,
+          latestVersion: remoteVersion,
+          launchUrl: fresh.launchUrl || game.launchUrl,
+          description: fresh.description || "",
+          genre: fresh.genre || ""
+        };
+        saveInstalled();
+        render();
       }, { once: true });
     } else {
       button.textContent = "Актуальная версия";
@@ -148,9 +154,16 @@ async function checkForUpdate(game, button, meta) {
     button.addEventListener("click", () => checkForUpdate(game, button, meta), { once: true });
   }
 }
+function refreshLocalGames() {
+  loadInstalled();
+  render();
+}
+window.addEventListener("nexora-installed-games-changed", refreshLocalGames);
+window.addEventListener("storage", event => {
+  if (event.key === storageKey()) refreshLocalGames();
+});
 onAuthStateChanged(auth, user => {
-  stops.forEach(stop => stop());
-  stops = [];
+  if (stopListening) { stopListening(); stopListening = null; }
   activeUser = user;
   purchased = [];
   installed = [];
@@ -160,21 +173,17 @@ onAuthStateChanged(auth, user => {
     const a = document.createElement("a"); a.className = "state-action"; a.href = "../account/"; a.textContent = t("Перейти к аккаунту"); state.append(a);
     return;
   }
+  loadInstalled();
   sync.textContent = t("Подключаем библиотеку…");
   showState("Загружаем библиотеку", "Получаем список игр твоего аккаунта.");
-  const purchasedQuery = query(collection(db, "users", user.uid, "library"), orderBy("acquiredAt", "desc"));
-  stops.push(onSnapshot(purchasedQuery, snapshot => {
+  const gamesQuery = query(collection(db, "users", user.uid, "library"), orderBy("acquiredAt", "desc"));
+  stopListening = onSnapshot(gamesQuery, snapshot => {
     purchased = snapshot.docs;
     render();
   }, error => {
     console.error("NEXORA purchased library sync failed:", error);
-    if (error.code !== "permission-denied") sync.textContent = t("Ошибка синхронизации");
-  }));
-  stops.push(onSnapshot(collection(db, "users", user.uid, "installedGames"), snapshot => {
-    installed = snapshot.docs;
+    sync.textContent = t("Ошибка синхронизации");
     render();
-  }, error => {
-    console.error("NEXORA installed games sync failed:", error);
-    sync.textContent = t("Не удалось загрузить импортированные игры");
-  }));
+  });
+  render();
 });
