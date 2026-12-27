@@ -174,7 +174,7 @@ addButton.addEventListener("click", async () => {
     const game = data.metadata;
     if (!game.launchUrl) throw new Error("В Metadata не указана launchUrl. Добавь HTTPS-ссылку на веб-сборку игры.");
     const id = "github-" + btoa(data.repository).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
-    await setDoc(doc(db, "users", activeUser.uid, "library", id), {
+    await setDoc(doc(db, "users", activeUser.uid, "installedGames", id), {
       title: game.name || data.repository.split("/").pop(),
       developer: data.repository.split("/")[0],
       version: game.version || "1.0.0",
