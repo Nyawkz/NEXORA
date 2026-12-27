@@ -114,7 +114,7 @@ const neonGuide = await readFile("docs/neon-github-app-setup.md", "utf8");
 for (const marker of ['"/health"', '"/github/repositories"', '"/github/game"', '"/github/game-metadata"', '"/github/game-build"', "nexora-game-builds", "MAX_BUILD_BYTES"]) {
   if (!neonFunction.includes(marker)) throw new Error("Missing NEXORA OAuth API or build-storage feature: " + marker);
 }
-for (const marker of ["GitHub OAuth", "repo", ".nexora/game.json", "X-GitHub-Token", "nexoraGithubOAuthToken"]) {
+for (const marker of ["GitHub OAuth", "repo", ".nexora/game.json", "X-GitHub-Token", "sessionStorage"]) {
   if (!neonGuide.includes(marker)) throw new Error("Missing NEXORA GitHub OAuth setup documentation: " + marker);
 }
 for (const marker of ["API_URL", "/github/game-build", "X-GitHub-Token", "nexoraGithubOAuthToken", "github-build-file", "github-build-upload"]) {
