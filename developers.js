@@ -1,5 +1,4 @@
 import { onAuthStateChanged, GithubAuthProvider, linkWithPopup, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 import { auth, db } from "./firebase-client.js";
 
 const connectButton = document.querySelector("#github-app-install");
@@ -174,7 +173,11 @@ addButton.addEventListener("click", async () => {
     const game = data.metadata;
     if (!game.launchUrl) throw new Error("В Metadata не указана launchUrl. Добавь HTTPS-ссылку на веб-сборку игры.");
     const id = "github-" + btoa(data.repository).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
-    await setDoc(doc(db, "users", activeUser.uid, "installedGames", id), {
+    const storageKey = "nexoraInstalledGames:" + activeUser.uid;
+    const savedGames = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    const existingIndex = savedGames.findIndex(item => item.sourceRepository === data.repository);
+    const installedGame = {
+      id,
       title: game.name || data.repository.split("/").pop(),
       developer: data.repository.split("/")[0],
       version: game.version || "1.0.0",
@@ -184,9 +187,12 @@ addButton.addEventListener("click", async () => {
       sourceRepository: data.repository,
       description: game.description || "",
       genre: game.genre || "",
-      acquiredAt: serverTimestamp(),
-      importedAt: serverTimestamp()
-    }, { merge: true });
+      importedAt: new Date().toISOString()
+    };
+    if (existingIndex >= 0) savedGames[existingIndex] = installedGame;
+    else savedGames.push(installedGame);
+    localStorage.setItem(storageKey, JSON.stringify(savedGames));
+    window.dispatchEvent(new CustomEvent("nexora-installed-games-changed"));
     setStatus("Игра добавлена в твою библиотеку NEXORA.", "connected");
     addButton.textContent = t("Добавлено в NEXORA");
   } catch (error) {
