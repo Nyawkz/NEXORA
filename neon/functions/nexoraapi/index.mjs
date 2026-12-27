@@ -141,11 +141,11 @@ async function userGitHubToken(request) {
 }
 function decodeGitHubContent(file) {
   if (!file || file.type !== "file" || typeof file.content !== "string") return null;
-  try { return JSON.parse(Buffer.from(file.content.replace(/\\s/g, ""), "base64").toString("utf8")); }
+  try { return JSON.parse(Buffer.from(file.content.replace(/\s/g, ""), "base64").toString("utf8")); }
   catch { return null; }
 }
 async function accessibleRepository(token, fullName) {
-  if (!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(fullName)) return null;
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fullName)) return null;
   try { return await githubRequest("/repos/" + fullName.split("/").map(encodeURIComponent).join("/"), { token }); }
   catch (error) { if (error.status === 404 || error.status === 403) return null; throw error; }
 }
@@ -252,7 +252,7 @@ async function saveMetadata(request) {
   const genre = cleanText(input?.genre || "", 48, "Жанр");
   const version = cleanText(input?.version || "1.0.0", 24, "Версия", true);
   const launchUrl = cleanText(input?.launchUrl || "", 2000, "Ссылка запуска");
-  if (launchUrl && !/^https:\\/\\//i.test(launchUrl)) return json({ error: "Ссылка запуска должна начинаться с https://." }, 400);
+  if (launchUrl && !/^https:\/\/i.test(launchUrl)) return json({ error: "Ссылка запуска должна начинаться с https://." }, 400);
   const path = ".nexora/game.json";
   const apiPath = "/repos/" + fullName.split("/").map(encodeURIComponent).join("/") + "/contents/" + path.split("/").map(encodeURIComponent).join("/");
   let existingSha;
