@@ -1,8 +1,8 @@
 import { onAuthStateChanged, GithubAuthProvider, linkWithPopup, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { auth, db } from "./firebase-client.js";
 
-const connectButton = document.querySelector("#github-app-install");
-const status = document.querySelector("#github-app-status");
+const connectButton = document.querySelector("#github-connect");
+const status = document.querySelector("#github-status");
 const repositorySelect = document.querySelector("#github-repository");
 const saveButton = document.querySelector("#github-game-save");
 const addButton = document.querySelector("#github-game-add");
