@@ -1,12 +1,180 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-import { collection, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+import { collection, onSnapshot, query, orderBy, doc, setDoc } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 import { auth, db } from "./firebase-client.js";
-const state=document.querySelector("#library-state"),grid=document.querySelector("#library-grid"),count=document.querySelector("#library-count"),sync=document.querySelector("#library-sync");
-let stopListening=null; const t=value=>window.NexoraI18n?.t(value)??value;
-function showState(title,copy,symbol="◈"){state.hidden=false;state.replaceChildren();const mark=document.createElement("div");mark.className="state-symbol";mark.textContent=symbol;const h=document.createElement("h2");h.textContent=t(title);const p=document.createElement("p");p.textContent=t(copy);state.append(mark,h,p);grid.replaceChildren();count.textContent="0";}
-function safeUrl(value){try{const u=new URL(value);return u.protocol==="https:"?u.href:"";}catch{return "";}}
-function renderGames(snapshot){state.hidden=true;grid.replaceChildren();count.textContent=String(snapshot.size);sync.textContent=t("Синхронизировано");if(snapshot.empty){showState("Пока здесь пусто","Приобретённые и добавленные в аккаунт игры появятся здесь. Опубликованные тобой игры находятся в разделе разработчика.","＋");count.textContent="0";return;}
-for(const item of snapshot.docs){const game=item.data(),card=document.createElement("article");card.className="library-game-card";const cover=document.createElement("div");cover.className="library-game-cover";const url=safeUrl(game.coverUrl);if(url){const img=document.createElement("img");img.src=url;img.alt="";img.loading="lazy";cover.append(img);}else{const fallback=document.createElement("span");fallback.textContent="N";cover.append(fallback);}
-const body=document.createElement("div");body.className="library-game-body";const title=document.createElement("h2");title.textContent=typeof game.title==="string"?game.title:"Без названия";const dev=document.createElement("p");dev.className="library-game-developer";dev.textContent=typeof game.developer==="string"?game.developer:"NEXORA";const meta=document.createElement("div");meta.className="library-game-meta";meta.textContent=game.version?"Версия "+String(game.version):"В коллекции NEXORA";body.append(title,dev,meta);const launch=safeUrl(game.launchUrl);if(launch){const a=document.createElement("a");a.className="library-game-action";a.href=launch;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Открыть страницу ↗";body.append(a);}card.append(cover,body);grid.append(card);}}
-onAuthStateChanged(auth,user=>{if(stopListening){stopListening();stopListening=null;}if(!user){sync.textContent=t("Не выполнен вход");showState("Войди в аккаунт NEXORA","Твоя библиотека привязана к аккаунту и синхронизируется между устройствами. Войди, чтобы увидеть приобретённые игры.","◎");const a=document.createElement("a");a.className="state-action";a.href="../account/";a.textContent=t("Перейти к аккаунту");state.append(a);return;}
-sync.textContent=t("Подключаем библиотеку…");showState("Загружаем библиотеку","Получаем список игр, закреплённых за твоим аккаунтом.");const gamesQuery=query(collection(db,"users",user.uid,"library"),orderBy("acquiredAt","desc"));stopListening=onSnapshot(gamesQuery,renderGames,error=>{console.error("NEXORA library sync failed:",error);sync.textContent=t("Ошибка синхронизации");if(error.code==="permission-denied"||error.code==="failed-precondition")showState("Библиотека ещё не настроена","Нужно включить Cloud Firestore и применить правила безопасности из firestore.rules. Инструкция находится в FIREBASE_GITHUB_SETUP.md.","⚙");else showState("Не удалось загрузить библиотеку","Проверь подключение к интернету и попробуй обновить страницу.","!");});});
+
+const state = document.querySelector("#library-state");
+const grid = document.querySelector("#library-grid");
+const count = document.querySelector("#library-count");
+const sync = document.querySelector("#library-sync");
+const API_URL = "https://br-mute-wave-bhishee2-nexoraapi.compute.c-10.eu-central-1.aws.neon.tech";
+let stops = [];
+let purchased = [];
+let installed = [];
+let activeUser = null;
+const t = value => window.NexoraI18n?.t(value) ?? value;
+
+function showState(title, copy, symbol = "◈") {
+  state.hidden = false;
+  state.replaceChildren();
+  const mark = document.createElement("div"); mark.className = "state-symbol"; mark.textContent = symbol;
+  const h = document.createElement("h2"); h.textContent = t(title);
+  const p = document.createElement("p"); p.textContent = t(copy);
+  state.append(mark, h, p);
+  grid.replaceChildren();
+  count.textContent = "0";
+}
+function safeUrl(value) {
+  try { const url = new URL(value); return url.protocol === "https:" ? url.href : ""; }
+  catch { return ""; }
+}
+function compareVersions(left, right) {
+  const parse = value => String(value || "0").split(/[+-]/)[0].split(".").map(part => Number.parseInt(part, 10) || 0);
+  const a = parse(left), b = parse(right);
+  for (let i = 0; i < 3; i += 1) {
+    if ((a[i] || 0) > (b[i] || 0)) return 1;
+    if ((a[i] || 0) < (b[i] || 0)) return -1;
+  }
+  return 0;
+}
+async function requestLatest(repository) {
+  const githubToken = sessionStorage.getItem("nexoraGithubOAuthToken");
+  if (!githubToken || !activeUser) return null;
+  const response = await fetch(API_URL + "/github/game?repository=" + encodeURIComponent(repository), {
+    headers: {
+      Authorization: "Bearer " + await activeUser.getIdToken(),
+      "X-GitHub-Token": githubToken
+    },
+    cache: "no-store",
+    credentials: "omit"
+  });
+  if (!response.ok) return null;
+  return response.json();
+}
+function render() {
+  const entries = [
+    ...purchased.map(item => ({ ...item.data(), id: item.id, source: "purchase" })),
+    ...installed.map(item => ({ ...item.data(), id: item.id, source: "installed" }))
+  ];
+  state.hidden = entries.length > 0;
+  grid.replaceChildren();
+  count.textContent = String(entries.length);
+  sync.textContent = t("Синхронизировано");
+  if (!entries.length) {
+    showState("Пока здесь пусто", "Добавленные через GitHub игры появятся здесь. Открой раздел разработчика, чтобы импортировать первый проект.", "＋");
+    return;
+  }
+  for (const game of entries) {
+    const card = document.createElement("article");
+    card.className = "library-game-card";
+    const cover = document.createElement("div");
+    cover.className = "library-game-cover";
+    const coverUrl = safeUrl(game.coverUrl);
+    if (coverUrl) {
+      const img = document.createElement("img"); img.src = coverUrl; img.alt = ""; img.loading = "lazy"; cover.append(img);
+    } else {
+      const fallback = document.createElement("span"); fallback.textContent = "N"; cover.append(fallback);
+    }
+    const body = document.createElement("div"); body.className = "library-game-body";
+    const title = document.createElement("h2"); title.textContent = typeof game.title === "string" ? game.title : "Без названия";
+    const dev = document.createElement("p"); dev.className = "library-game-developer"; dev.textContent = game.sourceRepository || game.developer || "NEXORA";
+    const meta = document.createElement("div"); meta.className = "library-game-meta";
+    meta.textContent = game.installedVersion ? "Установлена версия " + game.installedVersion : (game.version ? "Версия " + game.version : "В коллекции NEXORA");
+    body.append(title, dev, meta);
+    const launch = safeUrl(game.launchUrl);
+    if (launch) {
+      const a = document.createElement("a"); a.className = "library-game-action"; a.href = launch;
+      a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Играть ↗"; body.append(a);
+    }
+    if (game.source === "installed" && game.sourceRepository) {
+      const update = document.createElement("button");
+      update.className = "library-game-action";
+      update.type = "button";
+      update.textContent = "Проверяем обновления…";
+      update.disabled = true;
+      body.append(update);
+      checkForUpdate(game, update, meta);
+    }
+    card.append(cover, body);
+    grid.append(card);
+  }
+}
+async function checkForUpdate(game, button, meta) {
+  const token = sessionStorage.getItem("nexoraGithubOAuthToken");
+  if (!token) {
+    button.disabled = false;
+    button.textContent = "Подключить GitHub для обновлений";
+    button.addEventListener("click", () => { window.location.href = "../developers/"; }, { once: true });
+    return;
+  }
+  try {
+    const latest = await requestLatest(game.sourceRepository);
+    if (!latest?.metadata?.version) throw new Error("metadata unavailable");
+    const remoteVersion = latest.metadata.version;
+    if (compareVersions(remoteVersion, game.installedVersion) > 0) {
+      meta.textContent = "Доступна версия " + remoteVersion;
+      button.disabled = false;
+      button.textContent = "Обновить";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        button.textContent = "Обновляем…";
+        try {
+          const fresh = latest.metadata;
+          await setDoc(doc(db, "users", activeUser.uid, "installedGames", game.id), {
+            title: fresh.name || game.title,
+            version: remoteVersion,
+            installedVersion: remoteVersion,
+            latestVersion: remoteVersion,
+            launchUrl: fresh.launchUrl || game.launchUrl,
+            description: fresh.description || "",
+            genre: fresh.genre || ""
+          }, { merge: true });
+          button.textContent = "Обновлено";
+          meta.textContent = "Установлена версия " + remoteVersion;
+        } catch (error) {
+          console.error("NEXORA game update failed:", error);
+          button.disabled = false;
+          button.textContent = "Повторить обновление";
+        }
+      }, { once: true });
+    } else {
+      button.textContent = "Актуальная версия";
+      button.disabled = true;
+      meta.textContent = "Установлена последняя версия " + (game.installedVersion || remoteVersion);
+    }
+  } catch (error) {
+    console.warn("NEXORA update check failed:", game.sourceRepository, error);
+    button.textContent = "Не удалось проверить";
+    button.disabled = false;
+    button.addEventListener("click", () => checkForUpdate(game, button, meta), { once: true });
+  }
+}
+onAuthStateChanged(auth, user => {
+  stops.forEach(stop => stop());
+  stops = [];
+  activeUser = user;
+  purchased = [];
+  installed = [];
+  if (!user) {
+    sync.textContent = t("Не выполнен вход");
+    showState("Войди в аккаунт NEXORA", "Твоя библиотека привязана к аккаунту и синхронизируется между устройствами.", "◎");
+    const a = document.createElement("a"); a.className = "state-action"; a.href = "../account/"; a.textContent = t("Перейти к аккаунту"); state.append(a);
+    return;
+  }
+  sync.textContent = t("Подключаем библиотеку…");
+  showState("Загружаем библиотеку", "Получаем список игр твоего аккаунта.");
+  const purchasedQuery = query(collection(db, "users", user.uid, "library"), orderBy("acquiredAt", "desc"));
+  stops.push(onSnapshot(purchasedQuery, snapshot => {
+    purchased = snapshot.docs;
+    render();
+  }, error => {
+    console.error("NEXORA purchased library sync failed:", error);
+    if (error.code !== "permission-denied") sync.textContent = t("Ошибка синхронизации");
+  }));
+  stops.push(onSnapshot(collection(db, "users", user.uid, "installedGames"), snapshot => {
+    installed = snapshot.docs;
+    render();
+  }, error => {
+    console.error("NEXORA installed games sync failed:", error);
+    sync.textContent = t("Не удалось загрузить импортированные игры");
+  }));
+});
