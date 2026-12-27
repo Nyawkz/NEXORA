@@ -136,7 +136,13 @@ async function connectGitHub() {
   }
 }
 connectButton.addEventListener("click", connectGitHub);
-if (new URLSearchParams(window.location.search).get("desktopGithubConnect") === "1") {
+const desktopGithubConnect = new URLSearchParams(window.location.search).get("desktopGithubConnect") === "1";
+if (desktopGithubConnect) {
+  window.addEventListener("nexora-desktop-session-synced", event => {
+    if (!event.detail?.githubConnected) return;
+    setStatus("GitHub подключён. Возвращайся в приложение NEXORA для Windows.", "connected");
+    window.setTimeout(() => window.close(), 900);
+  });
   const waitForUser = () => {
     if (activeUser) {
       connectGitHub();
