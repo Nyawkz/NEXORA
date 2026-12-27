@@ -121,6 +121,9 @@ async function syncDesktopSession(user, force = false) {
     lastPushedRefreshToken = refreshToken;
     lastPushedSessionId = sessionId;
     setDesktopStatus(t("Аккаунт автоматически синхронизирован с NEXORA для Windows."), "success");
+    window.dispatchEvent(new CustomEvent("nexora-desktop-session-synced", {
+      detail: { githubConnected: Boolean(githubToken) }
+    }));
   } catch {
     setDesktopStatus(t("Открой NEXORA на этом компьютере — аккаунт подключится автоматически."));
   }
