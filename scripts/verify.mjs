@@ -90,8 +90,8 @@ for (const marker of ['id="library-state"', 'id="library-grid"', 'type="module"'
 for (const marker of ['id="github-app-install"', 'id="github-app-status"', 'id="github-repository"', 'id="github-game-save"', 'id="github-build-file"', 'id="github-build-upload"', 'id="github-build-status"', 'type="module"']) {
   if (!developersPage.includes(marker)) throw new Error(`Missing developer interface: ${marker}`);
 }
-if (!librarySource.includes("onSnapshot") || !librarySource.includes('"installedGames"') || !librarySource.includes("checkForUpdate")) {
-  throw new Error("Library must load imported games and check their GitHub Metadata versions.");
+if (!librarySource.includes("onSnapshot") || !librarySource.includes("nexoraInstalledGames:") || !librarySource.includes("checkForUpdate")) {
+  throw new Error("Library must load local imported games and check their GitHub Metadata versions.");
 }
 if (!developersSource.includes("GithubAuthProvider") ||
     !developersSource.includes('addScope("repo")') ||
@@ -101,8 +101,7 @@ if (!developersSource.includes("GithubAuthProvider") ||
   throw new Error("Developer hub must use GitHub OAuth to list repositories and import games.");
 }
 if (!firestoreRules.includes("request.auth.uid == userId") ||
-    !firestoreRules.includes("allow create, update, delete: if false") ||
-    !firestoreRules.includes("/installedGames/{gameId}")) {
+    !firestoreRules.includes("allow create, update, delete: if false")) {
   throw new Error("Firestore must protect purchased entitlements and restrict installed games to their owner.");
 }
 console.log("NEXORA library and GitHub OAuth game-import validation passed.");
