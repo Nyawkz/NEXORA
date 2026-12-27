@@ -143,6 +143,7 @@ async function processDesktopGithubRedirect() {
   if (githubRedirectError) {
     sessionStorage.removeItem(githubRedirectPendingKey);
     if (accountGithubStatus) accountGithubStatus.textContent = firebaseError(githubRedirectError);
+    if (hadPendingRedirect) clearGitHubConnectIntent();
     // A failed redirect is a completed attempt. Never automatically start it again.
     return hadPendingRedirect;
   }
@@ -168,6 +169,7 @@ async function processDesktopGithubRedirect() {
   if (hadPendingRedirect) {
     sessionStorage.removeItem(githubRedirectPendingKey);
     if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub не вернул результат авторизации. Автоповтор отключён — нажми кнопку подключения вручную.");
+    clearGitHubConnectIntent();
     return true;
   }
   return false;
@@ -232,6 +234,14 @@ accountGithub?.addEventListener("click", async () => {
     provider.addScope("user:email");
     provider.addScope("repo");
     const alreadyLinked = Boolean(githubIdentity(currentAuthUser));
+    if (desktopEmbedded) {
+      // In the desktop WebView use a top-level redirect, never a JS popup.
+      // The pending marker is consumed exactly once on return.
+      sessionStorage.setItem(githubRedirectPendingKey, "1");
+      if (alreadyLinked) await reauthenticateWithRedirect(currentAuthUser, provider);
+      else await linkWithRedirect(currentAuthUser, provider);
+      return;
+    }
     const result = alreadyLinked
       ? await reauthenticateWithPopup(currentAuthUser, provider)
       : await linkWithPopup(currentAuthUser, provider);
