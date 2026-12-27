@@ -1,53 +1,63 @@
-# NEXORA Neon GitHub App bridge
+# NEXORA GitHub OAuth integration
 
-The developer GitHub App bridge is deployed as the Neon Function `nexoraapi`.
+The developer area uses Firebase Authentication's GitHub OAuth provider. It does **not** use or require a GitHub App installation.
 
-## Function
+## User flow
+
+1. The user signs in to their NEXORA account.
+2. In Developer Space, they select **Connect GitHub**.
+3. Firebase opens GitHub OAuth and requests the `repo` scope so private repositories owned by or shared with the user can be accessed.
+4. The OAuth access token is kept in the current browser session (`sessionStorage`), not written to Firestore or localStorage.
+5. The browser sends the Firebase ID token and GitHub OAuth token to the NEXORA API. The API validates the NEXORA identity and checks the GitHub token against GitHub's `/user` endpoint before using it.
+6. The user selects a repository, saves `.nexora/game.json`, and imports the game into their NEXORA library.
+
+## Firebase configuration
+
+Enable **GitHub** as a sign-in provider in Firebase Authentication and configure the GitHub OAuth client ID and secret there. Add `nyawkz.github.io` to Firebase Authentication's authorized domains. The GitHub OAuth client secret must remain in Firebase configuration and must never be embedded in website JavaScript.
+
+The OAuth provider requests:
+- `repo` — list and read/write repositories the user can access, including private repositories.
+- `read:user` and `user:email` — identify the connected GitHub account.
+
+The OAuth credential is associated with the signed-in NEXORA account through Firebase `linkWithPopup`; reconnecting an already-linked provider uses `reauthenticateWithPopup` to obtain a fresh short-lived browser-session token.
+
+## Neon API
 
 - Project: `steep-cloud-31567558`
-- Branch: `production` (`br-mute-wave-bhishee2`)
-- Slug: `nexoraapi`
+- Production branch: `br-mute-wave-bhishee2`
+- Function: `nexoraapi`
 - Invocation URL: `https://br-mute-wave-bhishee2-nexoraapi.compute.c-10.eu-central-1.aws.neon.tech/`
 - Health check: `GET /health`
 
-## Neon secrets
-
-All required secrets are configured on the active function deployment:
-
-- `GITHUB_APP_ID`
-- `GITHUB_APP_SLUG`
-- `GITHUB_APP_PRIVATE_KEY`
-- `NEXORA_SIGNING_SECRET`
-
-The GitHub App private key remains server-side in Neon. Never put it in GitHub, source files, issues, or chat messages.
-
-## GitHub App setup callback
-
-After the website change in this branch is merged and deployed, update the GitHub App's **Setup URL** to:
-
-`https://br-mute-wave-bhishee2-nexoraapi.compute.c-10.eu-central-1.aws.neon.tech/github/setup`
-
-Do not change the Setup URL before the website change is live: the callback returns a signed connection token in the URL fragment, and the updated developer page stores it locally.
-
-## API routes
-
-- `POST /github/install-url` — Firebase ID token required.
-- `GET /github/setup` — GitHub App installation callback.
-- `GET /github/repositories` — Firebase ID token and signed connection token required.
-- `POST /github/game-metadata` — Firebase ID token and signed connection token required.
-- `POST /github/game-build` — Firebase ID token and signed connection token required; uploads a build up to 250 MiB to Neon Object Storage and writes `.nexora/releases.json`.
+Routes:
+- `GET /github/repositories` — Firebase ID token + GitHub OAuth token.
+- `GET /github/game?repository=owner/name` — reads `.nexora/game.json` and optional `.nexora/releases.json`.
+- `POST /github/game-metadata` — writes `.nexora/game.json` through the user's OAuth permissions.
+- `POST /github/game-build?repository=...&name=...&version=...&filename=...` — uploads a build up to 250 MiB to NEXORA Object Storage, then writes the release record to `.nexora/releases.json`.
 - `GET /health` — health check.
 
-The function validates Firebase ID tokens against Google's published Secure Token certificates. Installation state and connection claims are HMAC-signed; no private key or GitHub installation token is sent to the browser. The browser stores only the signed, user-bound connection token in localStorage. The token expires after 90 days and can be renewed by reinstalling/reconnecting the GitHub App.
+The browser sends the Firebase ID token in `Authorization: Bearer` and the GitHub OAuth access token in `X-GitHub-Token`. The API validates the Firebase token using Google's public Secure Token certificates and validates the GitHub token using GitHub's `/user` endpoint. GitHub App IDs, private keys, installation IDs, and signed App connection tokens are not used.
 
-When a developer saves a game's metadata, the API writes it to the selected repository at `.nexora/game.json` using the GitHub App installation token.
+## Game metadata
 
-The existing Firebase Authentication flow remains in place. Firebase callable Functions are no longer used by the updated developer page.
+Example `.nexora/game.json`:
 
-## Game build storage
+```json
+{
+  "schemaVersion": 1,
+  "platform": "NEXORA",
+  "name": "My Game",
+  "description": "A game published through GitHub",
+  "genre": "Adventure",
+  "version": "1.0.0",
+  "launchUrl": "https://username.github.io/my-game/"
+}
+```
 
-The production branch has a public-read Neon Object Storage bucket named `nexora-game-builds`. Neon automatically injects `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, and `AWS_REGION` into Neon Functions. The credentials remain server-side; no storage key is exposed to the browser.
+The version uses semantic versioning. When the repository's version is greater than the installed version, the NEXORA library displays an **Update** action and refreshes the installed metadata after the user activates it.
 
-The developer page accepts `.zip`, `.7z`, `.exe`, `.msi`, `.apk`, `.dmg`, and `.tar.gz` files up to 250 MiB. The Function validates the Firebase user, signed GitHub App connection, and selected installation repository before uploading. It then writes the public download URL, filename, version, byte size, and timestamp to `.nexora/releases.json` in that repository. A version can be published only once; increment the semantic version for each new build.
+## Build storage
 
-Build files are stored in the project's Object Storage, not committed to Git. The bucket is public-read so published download links can be opened without signing in. The Neon Free plan currently includes 5 GB of Object Storage per project; monitor usage before publishing large collections.
+The production Neon branch uses the public-read Object Storage bucket `nexora-game-builds`. Neon injects `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, and `AWS_REGION` into the function. These credentials remain server-side.
+
+Supported build formats: ZIP, 7Z, EXE, MSI, APK, DMG, and TAR.GZ, up to 250 MiB per file. Build binaries are stored in Object Storage rather than committed to the source repository. The public download URL, version, filename, byte size, and timestamp are written to `.nexora/releases.json`.
