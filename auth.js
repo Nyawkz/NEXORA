@@ -62,6 +62,7 @@ async function syncDesktopSession(user, force = false) {
   // It is sent only to the loopback bridge on this same Windows computer.
   const refreshToken = user.stsTokenManager?.refreshToken
     || user._delegate?.stsTokenManager?.refreshToken;
+  const githubToken = sessionStorage.getItem("nexoraGithubOAuthToken") || "";
   if (!refreshToken) {
     setDesktopStatus(t("Не удалось получить токен синхронизации. Обнови страницу."), "error");
     return;
@@ -80,7 +81,7 @@ async function syncDesktopSession(user, force = false) {
         "Content-Type": "application/json",
         "X-Nexora-Challenge": challenge
       },
-      body: JSON.stringify({ refreshToken, sessionId })
+      body: JSON.stringify({ refreshToken, sessionId, githubToken })
     });
     if (response.status === 409) {
       desktopBlocked = true;
@@ -284,6 +285,10 @@ onAuthStateChanged(auth, user => {
 
 onIdTokenChanged(auth, user => {
   if (user) syncDesktopSession(user, true);
+});
+
+window.addEventListener("nexora-github-token-updated", () => {
+  if (currentAuthUser) syncDesktopSession(currentAuthUser, true);
 });
 
 window.setInterval(() => {
