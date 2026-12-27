@@ -1,4 +1,4 @@
-import { onAuthStateChanged, GithubAuthProvider, linkWithPopup, reauthenticateWithPopup, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import { onAuthStateChanged, GithubAuthProvider, linkWithPopup, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { auth, db } from "./firebase-client.js";
 
 const connectButton = document.querySelector("#github-connect");
@@ -20,7 +20,6 @@ const API_URL = "https://br-mute-wave-bhishee2-nexoraapi.compute.c-10.eu-central
 const DESKTOP_BRIDGE = "http://127.0.0.1:43821";
 const desktopParams = new URLSearchParams(window.location.search);
 const desktopGithubConnect = desktopParams.get("desktopGithubConnect") === "1";
-let desktopHandoffReady = !desktopParams.has("desktop_login");
 
 async function syncDesktopSessionToWindows(user, githubAccessToken) {
   const refreshToken = user.stsTokenManager?.refreshToken || user._delegate?.stsTokenManager?.refreshToken;
@@ -44,33 +43,6 @@ async function syncDesktopSessionToWindows(user, githubAccessToken) {
   if (!response.ok) throw new Error("Windows-приложение отклонило передачу авторизации (" + response.status + ").");
 }
 
-async function consumeDesktopLoginHandoff() {
-  const params = new URLSearchParams(window.location.search);
-  const code = params.get("desktop_login");
-  if (!code) return;
-  try {
-    setStatus("Подключаем аккаунт NEXORA к Windows-приложению…");
-    const response = await fetch("https://europe-west1-nexora-15a7f.cloudfunctions.net/exchangeDesktopLoginHandoff", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: { code } }),
-      cache: "no-store", credentials: "omit"
-    });
-    const payload = await response.json().catch(() => ({}));
-    const customToken = payload.result?.customToken || payload.data?.customToken;
-    if (!response.ok || !customToken)
-      throw new Error(payload.error?.message || "Одноразовая ссылка входа истекла. Повтори подключение из приложения.");
-    await signInWithCustomToken(auth, customToken);
-    desktopHandoffReady = true;
-    params.delete("desktop_login");
-    window.history.replaceState({}, document.title,
-      window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash);
-  } catch (error) {
-    desktopHandoffReady = false;
-    setStatus("Не удалось синхронизировать аккаунт: " + (error.message || ""), "error");
-  }
-}
-void consumeDesktopLoginHandoff();
 let activeUser = null;
 let repositories = [];
 
@@ -199,7 +171,7 @@ async function connectGitHub() {
 connectButton.addEventListener("click", connectGitHub);
 if (desktopGithubConnect) {
   const waitForUser = () => {
-    if (desktopHandoffReady && activeUser) {
+    if (activeUser) {
       connectGitHub();
       return;
     }
