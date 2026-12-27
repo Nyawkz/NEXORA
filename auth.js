@@ -1,7 +1,7 @@
 import {
   onAuthStateChanged, onIdTokenChanged,
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  GoogleAuthProvider, GithubAuthProvider, signInWithPopup, linkWithPopup, reauthenticateWithPopup, sendPasswordResetEmail, signOut
+  GoogleAuthProvider, GithubAuthProvider, signInWithPopup, signInWithRedirect, linkWithPopup, linkWithRedirect, reauthenticateWithPopup, reauthenticateWithRedirect, getRedirectResult, sendPasswordResetEmail, signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { auth } from "./firebase-client.js";
 const t = value => window.NexoraI18n?.t(value) ?? value;
@@ -28,6 +28,16 @@ let currentAuthUser = null;
 let previousUid = null;
 let lastPushedRefreshToken = "";
 let lastPushedSessionId = "";
+const desktopEmbedded = new URLSearchParams(window.location.search).get("desktop_embedded") === "1";
+const desktopConnectRequested = new URLSearchParams(window.location.search).get("connect") === "github";
+const githubRedirectPendingKey = "nexoraGithubRedirectPending";
+let githubRedirectResult = null;
+let githubRedirectError = null;
+let githubRedirectHandled = false;
+let githubRedirectStarted = false;
+const githubRedirectResultPromise = getRedirectResult(auth)
+  .then(result => { githubRedirectResult = result; })
+  .catch(error => { githubRedirectError = error; });
 let desktopBlocked = false;
 const DESKTOP_BRIDGE = "http://127.0.0.1:43821";
 const desktopStatus = document.querySelector("#desktop-sync-status");
@@ -123,6 +133,72 @@ async function signOutDesktopSession() {
 }
 
 function githubIdentity(user) { return user?.providerData?.find(item => item.providerId === "github.com") || null; }
+
+async function processDesktopGithubRedirect() {
+  if (githubRedirectHandled) return false;
+  await githubRedirectResultPromise;
+  githubRedirectHandled = true;
+
+  if (githubRedirectError) {
+    sessionStorage.removeItem(githubRedirectPendingKey);
+    if (accountGithubStatus) accountGithubStatus.textContent = firebaseError(githubRedirectError);
+    return false;
+  }
+
+  if (githubRedirectResult) {
+    const credential = GithubAuthProvider.credentialFromResult(githubRedirectResult);
+    const token = credential?.accessToken;
+    if (token) {
+      currentAuthUser = githubRedirectResult.user;
+      sessionStorage.setItem("nexoraGithubOAuthToken", token);
+      sessionStorage.removeItem(githubRedirectPendingKey);
+      renderAccountGithub(currentAuthUser);
+      if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub OAuth получен. Передаём подключение в NEXORA для Windows…");
+      await syncDesktopSession(currentAuthUser, true);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("connect");
+      history.replaceState({}, "", url.pathname + url.search + url.hash);
+      if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub подключён к NEXORA. Можно закрыть это окно.");
+      return true;
+    }
+  }
+
+  if (sessionStorage.getItem(githubRedirectPendingKey) === "1") {
+    sessionStorage.removeItem(githubRedirectPendingKey);
+    if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub не вернул результат авторизации. Попробуй ещё раз.");
+  }
+  return false;
+}
+
+async function startDesktopGithubAuthorization(user) {
+  if (!desktopEmbedded || !desktopConnectRequested || !user || githubRedirectStarted) return;
+  await githubRedirectResultPromise;
+  if (await processDesktopGithubRedirect()) return;
+  if (githubRedirectError || sessionStorage.getItem(githubRedirectPendingKey) === "1") return;
+
+  const expectedUid = new URLSearchParams(window.location.search).get("desktop_uid");
+  if (expectedUid && user.uid !== expectedUid) {
+    if (accountGithubStatus) accountGithubStatus.textContent = t("Войди в тот же аккаунт NEXORA, что используется в Windows-приложении.");
+    return;
+  }
+
+  githubRedirectStarted = true;
+  sessionStorage.setItem(githubRedirectPendingKey, "1");
+  if (accountGithubStatus) accountGithubStatus.textContent = t("Сейчас откроется авторизация GitHub внутри NEXORA…");
+  const provider = new GithubAuthProvider();
+  provider.addScope("read:user");
+  provider.addScope("user:email");
+  provider.addScope("repo");
+
+  try {
+    if (githubIdentity(user)) await reauthenticateWithRedirect(user, provider);
+    else await linkWithRedirect(user, provider);
+  } catch (error) {
+    githubRedirectStarted = false;
+    sessionStorage.removeItem(githubRedirectPendingKey);
+    if (accountGithubStatus) accountGithubStatus.textContent = firebaseError(error);
+  }
+}
 function renderAccountGithub(user) {
   if (!accountGithub) return;
   const linked = githubIdentity(user);
@@ -244,7 +320,8 @@ google.addEventListener("click", async () => {
   try {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
-    await signInWithPopup(auth, provider);
+    if (desktopEmbedded) await signInWithRedirect(auth, provider);
+    else await signInWithPopup(auth, provider);
   } catch (error) {
     say(firebaseError(error), "error");
   } finally {
@@ -259,7 +336,8 @@ github?.addEventListener("click", async () => {
     const provider = new GithubAuthProvider();
     provider.addScope("read:user");
     provider.addScope("user:email");
-    await signInWithPopup(auth, provider);
+    if (desktopEmbedded) await signInWithRedirect(auth, provider);
+    else await signInWithPopup(auth, provider);
   } catch (error) {
     say(firebaseError(error), "error");
   } finally {
@@ -288,7 +366,10 @@ onAuthStateChanged(auth, user => {
     formPanel.hidden = true;
     userPanel.classList.add("is-visible");
     renderAccountGithub(user);
-    if (new URLSearchParams(window.location.search).get("connect") === "github") {
+    if (desktopEmbedded && desktopConnectRequested) {
+      if (accountGithub) accountGithub.hidden = true;
+      void startDesktopGithubAuthorization(user);
+    } else if (new URLSearchParams(window.location.search).get("connect") === "github") {
       if (accountGithubStatus) accountGithubStatus.textContent = t("Нажми «Привязать GitHub», чтобы открыть безопасное окно подключения.");
       clearGitHubConnectIntent();
     }
