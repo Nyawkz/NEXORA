@@ -155,14 +155,19 @@ function renderAccountGithub(user) {
   if (!accountGithub) return;
   const linked = githubIdentity(user);
   accountGithub.hidden = !user;
-  accountGithub.disabled = !user || Boolean(linked);
-  accountGithub.textContent = linked ? t("GitHub подключён") : t("Привязать GitHub");
+  accountGithub.disabled = !user;
+  accountGithub.textContent = linked ? t("Обновить разрешение GitHub") : t("Привязать GitHub");
   if (accountGithubStatus) accountGithubStatus.textContent = linked
     ? t("GitHub привязан к этому аккаунту NEXORA.")
     : t("Привяжи GitHub к текущему аккаунту — отдельный аккаунт не создаётся.");
 }
 accountGithub?.addEventListener("click", async () => {
   if (!currentAuthUser || busy) return;
+  const expectedUid = new URLSearchParams(window.location.search).get("desktop_uid");
+  if (expectedUid && currentAuthUser.uid !== expectedUid) {
+    if (accountGithubStatus) accountGithubStatus.textContent = t("Сейчас открыт другой аккаунт. Выйди из него и войди в тот же аккаунт NEXORA, что используется в Windows-приложении.");
+    return;
+  }
   try {
     accountGithub.disabled = true;
     if (accountGithubStatus) accountGithubStatus.textContent = t("Переходим к безопасной авторизации GitHub…");
