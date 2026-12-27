@@ -8,19 +8,6 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
-    match /users/{userId}/installedGames/{gameId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow create, update: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['title', 'developer', 'version', 'installedVersion', 'latestVersion', 'launchUrl', 'sourceRepository', 'description', 'genre', 'acquiredAt', 'importedAt'])
-        && request.resource.data.title is string
-        && request.resource.data.sourceRepository is string
-        && request.resource.data.installedVersion is string
-        && request.resource.data.launchUrl is string
-        && request.resource.data.launchUrl.matches('https://.*');
-      allow delete: if request.auth != null && request.auth.uid == userId;
-    }
-
     // Developer workspace records are also written by trusted backend jobs.
     match /users/{userId}/developerProjects/{projectId} {
       allow read: if request.auth != null && request.auth.uid == userId;
