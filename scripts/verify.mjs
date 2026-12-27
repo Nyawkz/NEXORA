@@ -90,20 +90,22 @@ for (const marker of ['id="library-state"', 'id="library-grid"', 'type="module"'
 for (const marker of ['id="github-app-install"', 'id="github-app-status"', 'id="github-repository"', 'id="github-game-save"', 'id="github-build-file"', 'id="github-build-upload"', 'id="github-build-status"', 'type="module"']) {
   if (!developersPage.includes(marker)) throw new Error(`Missing developer interface: ${marker}`);
 }
-if (!librarySource.includes("onSnapshot") || !librarySource.includes('users",user.uid,"library')) {
-  throw new Error("Library must load account-owned games from Firestore.");
+if (!librarySource.includes("onSnapshot") || !librarySource.includes('"installedGames"') || !librarySource.includes("checkForUpdate")) {
+  throw new Error("Library must load imported games and check their GitHub Metadata versions.");
 }
-if (!developersSource.includes("httpsCallable") ||
-    !developersSource.includes("createGitHubAppInstallUrl") ||
-    !developersSource.includes("listGitHubAppRepositories") ||
-    !developersSource.includes("saveGitHubGameMetadata") ||
-    developersSource.includes("GithubAuthProvider") || developersSource.includes("linkWithPopup")) {
-  throw new Error("Developer hub must use the NEXORA GitHub App without separate GitHub OAuth.");
+if (!developersSource.includes("GithubAuthProvider") ||
+    !developersSource.includes('addScope("repo")') ||
+    !developersSource.includes("reauthenticateWithPopup") ||
+    !developersSource.includes("/github/repositories") ||
+    !developersSource.includes("/github/game?repository=")) {
+  throw new Error("Developer hub must use GitHub OAuth to list repositories and import games.");
 }
-if (!firestoreRules.includes("request.auth.uid == userId") || !firestoreRules.includes("allow create, update, delete: if false")) {
-  throw new Error("Firestore ownership rules must restrict reads to the owner and prevent client-side grants.");
+if (!firestoreRules.includes("request.auth.uid == userId") ||
+    !firestoreRules.includes("allow create, update, delete: if false") ||
+    !firestoreRules.includes("/installedGames/{gameId}")) {
+  throw new Error("Firestore must protect purchased entitlements and restrict installed games to their owner.");
 }
-console.log("NEXORA library and GitHub App-only developer hub validation passed.");
+console.log("NEXORA library and GitHub OAuth game-import validation passed.");
 
 const firebaseProject = JSON.parse(await readFile(".firebaserc", "utf8"));
 if (firebaseProject.projects?.default !== "nexora-15a7f") throw new Error("Firebase CLI default project must be NEXORA.");
