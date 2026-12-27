@@ -173,7 +173,7 @@ addButton.addEventListener("click", async () => {
     const data = await apiRequest("/github/game?repository=" + encodeURIComponent(repositorySelect.value));
     const game = data.metadata;
     if (!game.launchUrl) throw new Error("В Metadata не указана launchUrl. Добавь HTTPS-ссылку на веб-сборку игры.");
-    const id = "github-" + btoa(data.repository).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+    const id = "github-" + btoa(data.repository).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
     await setDoc(doc(db, "users", activeUser.uid, "library", id), {
       title: game.name || data.repository.split("/").pop(),
       developer: data.repository.split("/")[0],
@@ -200,7 +200,7 @@ buildUploadButton.addEventListener("click", async () => {
   const file = buildFileInput.files?.[0];
   if (!activeUser || !repositorySelect.value || !file) return;
   if (file.size <= 0 || file.size > MAX_BUILD_BYTES) return setBuildStatus("Файл пустой или превышает лимит 250 МБ.", "error");
-  if (!/\\.(zip|7z|exe|msi|apk|dmg|tar\\.gz)$/i.test(file.name)) return setBuildStatus("Формат файла не поддерживается.", "error");
+  if (!/\.(zip|7z|exe|msi|apk|dmg|tar\.gz)$/i.test(file.name)) return setBuildStatus("Формат файла не поддерживается.", "error");
   const params = new URLSearchParams({
     repository: repositorySelect.value, name: nameInput.value.trim(),
     version: versionInput.value.trim(), filename: file.name
