@@ -128,11 +128,26 @@ async function listInstallationRepositories(token) {
   }
   return repositories;
 }
-function verifyConnection(request, uid) {
-  const token = request.headers.get("x-nexora-connection") || "";
-  const payload = verifyPayload(token);
-  if (!payload || payload.uid !== uid || !Number.isSafeInteger(payload.installationId) || payload.installationId <= 0) return null;
-  return payload;
+async function userGitHubToken(request) {
+  const token = request.headers.get("x-github-token") || "";
+  if (!token || token.length > 8192) return null;
+  try {
+    const user = await githubRequest("/user", { token });
+    if (!user?.login || !Number.isSafeInteger(user.id)) return null;
+    return { token, login: user.login, id: user.id };
+  } catch {
+    return null;
+  }
+}
+function decodeGitHubContent(file) {
+  if (!file || file.type !== "file" || typeof file.content !== "string") return null;
+  try { return JSON.parse(Buffer.from(file.content.replace(/\\s/g, ""), "base64").toString("utf8")); }
+  catch { return null; }
+}
+async function accessibleRepository(token, fullName) {
+  if (!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(fullName)) return null;
+  try { return await githubRequest("/repos/" + fullName.split("/").map(encodeURIComponent).join("/"), { token }); }
+  catch (error) { if (error.status === 404 || error.status === 403) return null; throw error; }
 }
 function cleanText(value, max, field, required = false) {
   if (typeof value !== "string") throw Object.assign(new Error("Поле «" + field + "» заполнено неверно."), { status: 400 });
@@ -184,52 +199,77 @@ async function setupCallback(url) {
 async function repositories(request) {
   const user = await requireUser(request);
   if (!user) return json({ error: "Сначала войди в NEXORA." }, 401);
-  const connection = verifyConnection(request, user.uid);
-  if (!connection) return json({ error: "Сначала подключи GitHub App." }, 412);
-  const token = await installationToken(connection.installationId);
-  const available = await listInstallationRepositories(token);
+  const github = await userGitHubToken(request);
+  if (!github) return json({ error: "Подключи GitHub заново: OAuth-токен отсутствует или истёк." }, 401);
+  const repositories = [];
+  for (let page = 1; page <= 10; page += 1) {
+    const batch = await githubRequest("/user/repos?per_page=100&page=" + page + "&sort=updated&affiliation=owner,collaborator,organization_member", { token: github.token });
+    repositories.push(...batch);
+    if (batch.length < 100) break;
+  }
   return json({
-    account: connection.accountLogin || "",
-    repositories: available.map(repo => ({
+    account: github.login,
+    repositories: repositories.map(repo => ({
       id: repo.id, fullName: repo.full_name, name: repo.name,
       owner: repo.owner?.login || "", private: Boolean(repo.private),
       defaultBranch: repo.default_branch || "main", url: repo.html_url
     }))
   });
 }
+async function readGameManifest(request) {
+  const user = await requireUser(request);
+  if (!user) return json({ error: "Сначала войди в NEXORA." }, 401);
+  const github = await userGitHubToken(request);
+  if (!github) return json({ error: "Подключи GitHub заново: OAuth-токен отсутствует или истёк." }, 401);
+  const url = new URL(request.url);
+  const fullName = cleanText(url.searchParams.get("repository") || "", 200, "Репозиторий", true);
+  const repository = await accessibleRepository(github.token, fullName);
+  if (!repository) return json({ error: "Репозиторий недоступен этому GitHub-аккаунту." }, 404);
+  const readFile = async path => {
+    try {
+      const file = await githubRequest("/repos/" + fullName.split("/").map(encodeURIComponent).join("/") + "/contents/" + path.split("/").map(encodeURIComponent).join("/"), { token: github.token });
+      return decodeGitHubContent(file);
+    } catch (error) { if (error.status === 404) return null; throw error; }
+  };
+  const metadata = await readFile(".nexora/game.json");
+  if (!metadata || metadata.platform !== "NEXORA") return json({ error: "В репозитории нет корректного .nexora/game.json." }, 404);
+  const releases = await readFile(".nexora/releases.json");
+  return json({ repository: repository.full_name, metadata, releases: Array.isArray(releases?.releases) ? releases.releases : [] });
+}
+
 async function saveMetadata(request) {
   const user = await requireUser(request);
   if (!user) return json({ error: "Сначала войди в NEXORA." }, 401);
-  const connection = verifyConnection(request, user.uid);
-  if (!connection) return json({ error: "Сначала подключи GitHub App." }, 412);
+  const github = await userGitHubToken(request);
+  if (!github) return json({ error: "Подключи GitHub заново: OAuth-токен отсутствует или истёк." }, 401);
   let input;
   try { input = await request.json(); } catch { return json({ error: "Некорректный JSON." }, 400); }
   const fullName = cleanText(input?.repository, 200, "Репозиторий", true);
-  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fullName)) return json({ error: "Некорректное имя репозитория." }, 400);
+  const repository = await accessibleRepository(github.token, fullName);
+  if (!repository) return json({ error: "Репозиторий недоступен этому GitHub-аккаунту." }, 403);
   const name = cleanText(input?.name, 80, "Название", true);
   const description = cleanText(input?.description || "", 1000, "Описание");
   const genre = cleanText(input?.genre || "", 48, "Жанр");
   const version = cleanText(input?.version || "1.0.0", 24, "Версия", true);
-  const token = await installationToken(connection.installationId);
-  const installed = await listInstallationRepositories(token);
-  const repository = installed.find(repo => repo.full_name.toLowerCase() === fullName.toLowerCase());
-  if (!repository) return json({ error: "Этот репозиторий не доступен установленному NEXORA GitHub App." }, 403);
+  const launchUrl = cleanText(input?.launchUrl || "", 2000, "Ссылка запуска");
+  if (launchUrl && !/^https:\\/\\//i.test(launchUrl)) return json({ error: "Ссылка запуска должна начинаться с https://." }, 400);
   const path = ".nexora/game.json";
-  const apiPath = "/repos/" + encodeURIComponent(repository.owner.login) + "/" + encodeURIComponent(repository.name) + "/contents/" + path.split("/").map(encodeURIComponent).join("/");
+  const apiPath = "/repos/" + fullName.split("/").map(encodeURIComponent).join("/") + "/contents/" + path.split("/").map(encodeURIComponent).join("/");
   let existingSha;
-  try {
-    const current = await githubRequest(apiPath, { token });
-    if (current.type === "file") existingSha = current.sha;
-  } catch (error) { if (error.status !== 404) throw error; }
-  const metadata = { schemaVersion: 1, platform: "NEXORA", name, description, genre, version, updatedAt: new Date().toISOString() };
+  try { existingSha = (await githubRequest(apiPath, { token: github.token })).sha; }
+  catch (error) { if (error.status !== 404) throw error; }
+  const metadata = {
+    schemaVersion: 1, platform: "NEXORA", name, description, genre, version,
+    launchUrl, repository: repository.full_name, updatedAt: new Date().toISOString()
+  };
   const saved = await githubRequest(apiPath, {
-    token, method: "PUT", body: {
+    token: github.token, method: "PUT", body: {
       message: "Update NEXORA game metadata: " + name,
-      content: Buffer.from(JSON.stringify(metadata, null, 2) + "\n", "utf8").toString("base64"),
+      content: Buffer.from(JSON.stringify(metadata, null, 2) + "\\n", "utf8").toString("base64"),
       ...(existingSha ? { sha: existingSha } : {})
     }
   });
-  return json({ success: true, path, commitUrl: saved.commit?.html_url || repository.html_url, commitSha: saved.commit?.sha || "" });
+  return json({ success: true, path, metadata, commitUrl: saved.commit?.html_url || repository.html_url, commitSha: saved.commit?.sha || "" });
 }
 
 const BUILD_BUCKET = "nexora-game-builds";
@@ -364,7 +404,7 @@ export default {
     const headers = origin === ALLOWED_ORIGIN ? {
       "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Nexora-Connection",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, X-GitHub-Token",
       "Access-Control-Max-Age": "86400",
       Vary: "Origin"
     } : {};
