@@ -1,7 +1,7 @@
 import {
   onAuthStateChanged, onIdTokenChanged,
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  GoogleAuthProvider, GithubAuthProvider, signInWithPopup, linkWithPopup, signInWithCustomToken, sendPasswordResetEmail, signOut
+  GoogleAuthProvider, GithubAuthProvider, signInWithPopup, linkWithPopup, reauthenticateWithPopup, signInWithCustomToken, sendPasswordResetEmail, signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { auth } from "./firebase-client.js";
 const t = value => window.NexoraI18n?.t(value) ?? value;
@@ -86,6 +86,11 @@ async function consumeDesktopLoginHandoff() {
 void consumeDesktopLoginHandoff();
 async function syncDesktopSession(user, force = false) {
   if (!user || desktopBlocked) return;
+  const expectedUid = new URLSearchParams(window.location.search).get("desktop_uid");
+  if (expectedUid && user.uid !== expectedUid) {
+    setDesktopStatus(t("В браузере открыт другой аккаунт NEXORA. Войди в тот же аккаунт, что и в Windows-приложении."), "error");
+    return;
+  }
   const sessionId = browserSessionId();
   // Firebase JS SDK keeps its refresh token in the current user's token manager.
   // It is sent only to the loopback bridge on this same Windows computer.
@@ -164,11 +169,20 @@ accountGithub?.addEventListener("click", async () => {
     const provider = new GithubAuthProvider();
     provider.addScope("read:user");
     provider.addScope("user:email");
-    const result = await linkWithPopup(currentAuthUser, provider);
+    provider.addScope("repo");
+    const alreadyLinked = Boolean(githubIdentity(currentAuthUser));
+    const result = alreadyLinked
+      ? await reauthenticateWithPopup(currentAuthUser, provider)
+      : await linkWithPopup(currentAuthUser, provider);
+    const credential = GithubAuthProvider.credentialFromResult(result);
+    const githubToken = credential?.accessToken;
+    if (!githubToken) throw new Error("GitHub не вернул OAuth access token.");
     currentAuthUser = result.user;
+    sessionStorage.setItem("nexoraGithubOAuthToken", githubToken);
+    window.dispatchEvent(new Event("nexora-github-token-updated"));
     renderAccountGithub(currentAuthUser);
-    if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub успешно привязан к аккаунту NEXORA.");
-    // Explicitly sync provider metadata to the running Windows app.
+    if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub OAuth успешно подключён. Возвращайся в NEXORA для Windows.");
+    // Send the Firebase session and GitHub OAuth token directly to the loopback bridge.
     await syncDesktopSession(currentAuthUser, true);
   } catch (error) {
     console.error("NEXORA account GitHub linking failed:", error);
