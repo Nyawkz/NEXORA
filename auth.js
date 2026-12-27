@@ -1,7 +1,7 @@
 import {
   onAuthStateChanged, onIdTokenChanged,
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  GoogleAuthProvider, GithubAuthProvider, signInWithPopup, linkWithPopup, reauthenticateWithPopup, signInWithCustomToken, sendPasswordResetEmail, signOut
+  GoogleAuthProvider, GithubAuthProvider, signInWithPopup, linkWithPopup, reauthenticateWithPopup, sendPasswordResetEmail, signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { auth } from "./firebase-client.js";
 const t = value => window.NexoraI18n?.t(value) ?? value;
@@ -56,34 +56,6 @@ async function desktopChallenge() {
   return data.challenge;
 }
 
-async function consumeDesktopLoginHandoff() {
-  const params = new URLSearchParams(window.location.search);
-  const code = params.get("desktop_login");
-  if (!code) return;
-  try {
-    setDesktopStatus(t("Синхронизируем аккаунт с приложением NEXORA…"));
-    const response = await fetch("https://europe-west1-nexora-15a7f.cloudfunctions.net/exchangeDesktopLoginHandoff", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: { code } }),
-      cache: "no-store",
-      credentials: "omit"
-    });
-    const payload = await response.json().catch(() => ({}));
-    const customToken = payload.result?.customToken || payload.data?.customToken;
-    if (!response.ok || !customToken) {
-      const detail = payload.error?.message || "Одноразовая ссылка входа недействительна или истекла.";
-      throw new Error(detail);
-    }
-    await signInWithCustomToken(auth, customToken);
-    params.delete("desktop_login");
-    const cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
-    window.history.replaceState({}, document.title, cleanUrl);
-  } catch (error) {
-    setDesktopStatus(t("Не удалось синхронизировать аккаунт: ") + (error.message || ""), "error");
-  }
-}
-void consumeDesktopLoginHandoff();
 async function syncDesktopSession(user, force = false) {
   if (!user || desktopBlocked) return;
   const expectedUid = new URLSearchParams(window.location.search).get("desktop_uid");
