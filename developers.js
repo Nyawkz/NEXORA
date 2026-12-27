@@ -18,7 +18,9 @@ const buildStatus = document.querySelector("#github-build-status");
 const MAX_BUILD_BYTES = 250 * 1024 * 1024;
 const API_URL = "https://br-mute-wave-bhishee2-nexoraapi.compute.c-10.eu-central-1.aws.neon.tech";
 const DESKTOP_BRIDGE = "http://127.0.0.1:43821";
-const desktopGithubConnect = new URLSearchParams(window.location.search).get("desktopGithubConnect") === "1";
+const desktopParams = new URLSearchParams(window.location.search);
+const desktopGithubConnect = desktopParams.get("desktopGithubConnect") === "1";
+let desktopHandoffReady = !desktopParams.has("desktop_login");
 
 async function syncDesktopSessionToWindows(user, githubAccessToken) {
   const refreshToken = user.stsTokenManager?.refreshToken || user._delegate?.stsTokenManager?.refreshToken;
@@ -59,10 +61,12 @@ async function consumeDesktopLoginHandoff() {
     if (!response.ok || !customToken)
       throw new Error(payload.error?.message || "Одноразовая ссылка входа истекла. Повтори подключение из приложения.");
     await signInWithCustomToken(auth, customToken);
+    desktopHandoffReady = true;
     params.delete("desktop_login");
     window.history.replaceState({}, document.title,
       window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash);
   } catch (error) {
+    desktopHandoffReady = false;
     setStatus("Не удалось синхронизировать аккаунт: " + (error.message || ""), "error");
   }
 }
@@ -195,7 +199,7 @@ async function connectGitHub() {
 connectButton.addEventListener("click", connectGitHub);
 if (desktopGithubConnect) {
   const waitForUser = () => {
-    if (activeUser) {
+    if (desktopHandoffReady && activeUser) {
       connectGitHub();
       return;
     }
