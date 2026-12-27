@@ -87,7 +87,7 @@ for (const marker of ['href="./library/"', 'href="./developers/"']) {
 for (const marker of ['id="library-state"', 'id="library-grid"', 'type="module"']) {
   if (!libraryPage.includes(marker)) throw new Error(`Missing library interface: ${marker}`);
 }
-for (const marker of ['id="github-app-install"', 'id="github-app-status"', 'id="github-repository"', 'id="github-game-save"', 'id="github-build-file"', 'id="github-build-upload"', 'id="github-build-status"', 'type="module"']) {
+for (const marker of ['id="github-connect"', 'id="github-status"', 'id="github-repository"', 'id="github-game-save"', 'id="github-build-file"', 'id="github-build-upload"', 'id="github-build-status"', 'type="module"']) {
   if (!developersPage.includes(marker)) throw new Error(`Missing developer interface: ${marker}`);
 }
 if (!librarySource.includes("onSnapshot") || !librarySource.includes("nexoraInstalledGames:") || !librarySource.includes("checkForUpdate")) {
@@ -111,19 +111,19 @@ if (firebaseProject.projects?.default !== "nexora-15a7f") throw new Error("Fireb
 
 const neonFunction = await readFile("neon/functions/nexoraapi/index.mjs", "utf8");
 const neonGuide = await readFile("docs/neon-github-app-setup.md", "utf8");
-for (const marker of ['"/health"', '"/github/install-url"', '"/github/setup"', '"/github/repositories"', '"/github/game-metadata"', '"/github/game-build"', "nexora-game-builds", "MAX_BUILD_BYTES", "GITHUB_APP_PRIVATE_KEY", "NEXORA_SIGNING_SECRET"]) {
-  if (!neonFunction.includes(marker)) throw new Error("Missing Neon GitHub App API feature or secret: " + marker);
+for (const marker of ['"/health"', '"/github/repositories"', '"/github/game"', '"/github/game-metadata"', '"/github/game-build"', "nexora-game-builds", "MAX_BUILD_BYTES"]) {
+  if (!neonFunction.includes(marker)) throw new Error("Missing NEXORA OAuth API or build-storage feature: " + marker);
 }
-for (const marker of ["GITHUB_APP_ID", "GITHUB_APP_PRIVATE_KEY", "GITHUB_APP_SLUG", ".nexora/game.json", "github/setup"]) {
-  if (!neonGuide.includes(marker)) throw new Error("Missing Neon GitHub App setup documentation: " + marker);
+for (const marker of ["GithubAuthProvider", 'addScope("repo")', ".nexora/game.json", "X-GitHub-Token", "nexoraGithubOAuthToken"]) {
+  if (!neonGuide.includes(marker)) throw new Error("Missing NEXORA GitHub OAuth setup documentation: " + marker);
 }
-for (const marker of ["API_URL", "/github/game-build", "X-Nexora-Connection", "nexoraGithubAppConnection", "github-build-file", "github-build-upload"]) {
-  if (!developersSource.includes(marker)) throw new Error("Developer UI is missing the build publishing integration: " + marker);
+for (const marker of ["API_URL", "/github/game-build", "X-GitHub-Token", "nexoraGithubOAuthToken", "github-build-file", "github-build-upload"]) {
+  if (!developersSource.includes(marker)) throw new Error("Developer UI is missing the GitHub OAuth build publishing integration: " + marker);
 }
-for (const marker of ["httpsCallable", "createGitHubAppInstallUrl", "listGitHubAppRepositories", "saveGitHubGameMetadata"]) {
-  if (!developersSource.includes(marker)) throw new Error("Developer UI is missing Firebase GitHub App integration: " + marker);
+for (const marker of ["GithubAuthProvider", 'addScope("repo")', "reauthenticateWithPopup"]) {
+  if (!developersSource.includes(marker)) throw new Error("Developer UI is missing Firebase GitHub OAuth integration: " + marker);
 }
-console.log("NEXORA Firebase GitHub App and Neon build publishing validation passed.");
+console.log("NEXORA GitHub OAuth and Neon build publishing validation passed.");
 
 for (const file of ["auth.js", "firebase-client.js", "site-session.js", "library.js", "developers.js", "site-i18n.js", "neon/functions/nexoraapi/index.mjs"]) {
   const source = await readFile(file, "utf8");
