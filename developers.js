@@ -1,269 +1,242 @@
-import { onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-functions.js";
-import { auth } from "./firebase-client.js";
+import { onAuthStateChanged, GithubAuthProvider, linkWithPopup, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+import { auth, db } from "./firebase-client.js";
 
-const appInstallButton = document.querySelector("#github-app-install");
-const appStatus = document.querySelector("#github-app-status");
+const connectButton = document.querySelector("#github-app-install");
+const status = document.querySelector("#github-app-status");
 const repositorySelect = document.querySelector("#github-repository");
 const saveButton = document.querySelector("#github-game-save");
+const addButton = document.querySelector("#github-game-add");
 const nameInput = document.querySelector("#github-game-name");
 const descriptionInput = document.querySelector("#github-game-description");
 const genreInput = document.querySelector("#github-game-genre");
 const versionInput = document.querySelector("#github-game-version");
+const launchInput = document.querySelector("#github-game-launch-url");
 const buildFileInput = document.querySelector("#github-build-file");
 const buildFileInfo = document.querySelector("#github-build-file-info");
 const buildUploadButton = document.querySelector("#github-build-upload");
 const buildStatus = document.querySelector("#github-build-status");
 const MAX_BUILD_BYTES = 250 * 1024 * 1024;
+const API_URL = "https://br-mute-wave-bhishee2-nexoraapi.compute.c-10.eu-central-1.aws.neon.tech";
 let activeUser = null;
-let repositoriesLoaded = false;
+let repositories = [];
 
 const t = value => window.NexoraI18n?.t(value) ?? value;
-const cloudFunctions = getFunctions(auth.app, "europe-west1");
-const callFunction = (name, data = {}) => httpsCallable(cloudFunctions, name)(data);
-const API_URL = "https://br-mute-wave-bhishee2-nexoraapi.compute.c-10.eu-central-1.aws.neon.tech";
-async function apiRequest(path, { method = "GET", body } = {}) {
-  if (!activeUser) throw Object.assign(new Error("Сначала войди в NEXORA."), { code: "unauthenticated" });
-  const headers = { Authorization: "Bearer " + await activeUser.getIdToken() };
-  const connection = localStorage.getItem("nexoraGithubAppConnection");
-  if (connection) headers["X-Nexora-Connection"] = connection;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  const response = await fetch(API_URL + path, {
-    method, headers, body: body === undefined ? undefined : JSON.stringify(body),
-    cache: "no-store", credentials: "omit"
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const code = response.status === 401 ? "unauthenticated"
-      : response.status === 412 ? "failed-precondition"
-      : response.status === 403 ? "permission-denied"
-      : response.status === 404 ? "not-found" : "internal";
-    throw Object.assign(new Error(data.error || "Не удалось выполнить запрос к NEXORA API."), { code });
-  }
-  return { data };
-}
+const githubToken = () => sessionStorage.getItem("nexoraGithubOAuthToken") || "";
 
-function setAppStatus(message, kind = "", url = "") {
-  appStatus.replaceChildren();
-  appStatus.className = "integration-status" + (kind ? " " + kind : "");
-  appStatus.append(document.createTextNode(t(message)));
-  if (url) {
-    const link = document.createElement("a");
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noreferrer";
-    link.textContent = t("Открыть коммит");
-    link.className = "github-commit-link";
-    appStatus.append(link);
+function setStatus(message, kind = "", link = "") {
+  status.replaceChildren(document.createTextNode(t(message)));
+  status.className = "integration-status" + (kind ? " " + kind : "");
+  if (link) {
+    const a = document.createElement("a");
+    a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.className = "github-commit-link"; a.textContent = t("Открыть коммит");
+    status.append(a);
   }
-}
-function identity(user) {
-  return user?.providerData?.find(provider => provider.providerId === "github.com") || null;
-}
-function renderGitHub(user) {
-  appInstallButton.disabled = !user;
-  saveButton.disabled = !user || !repositorySelect.value;
-  updateBuildControls();
-}
-function updateBuildControls() {
-  const file = buildFileInput.files?.[0];
-  const ready = Boolean(activeUser && repositorySelect.value && file && nameInput.value.trim() && versionInput.value.trim());
-  buildUploadButton.disabled = !ready;
-  if (file) buildFileInfo.textContent = file.name + " · " + (file.size / 1024 / 1024).toFixed(1) + " МБ";
-  else buildFileInfo.textContent = "Файл не выбран";
 }
 function setBuildStatus(message, kind = "", links = []) {
   buildStatus.replaceChildren(document.createTextNode(t(message)));
   buildStatus.className = "integration-status" + (kind ? " " + kind : "");
   for (const item of links) {
-    const link = document.createElement("a");
-    link.href = item.url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.className = "github-commit-link";
-    link.textContent = t(item.label);
-    buildStatus.append(link);
+    const a = document.createElement("a");
+    a.href = item.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.className = "github-commit-link"; a.textContent = t(item.label);
+    buildStatus.append(a);
   }
 }
-function callableError(error) {
-  const code = error?.code || "";
-  if (code.includes("unauthenticated")) return "Сначала войди в NEXORA.";
-  if (code.includes("failed-precondition")) return "Сначала подключи GitHub App.";
-  if (code.includes("permission-denied")) return "У NEXORA нет доступа к выбранному репозиторию. Проверь разрешения GitHub App.";
-  if (code.includes("unavailable") || code.includes("not-found")) return "Сервер GitHub App пока не развёрнут или недоступен.";
-  if (code.includes("internal")) return "Внутренняя ошибка Cloud Functions. Проверь публикацию функций NEXORA и настройки секретов GitHub App.";
-  return error?.message || "Не удалось выполнить запрос к GitHub.";
+function providerLinked(user) {
+  return Boolean(user?.providerData?.some(item => item.providerId === "github.com"));
+}
+async function apiRequest(path, { method = "GET", body, file } = {}) {
+  if (!activeUser) throw new Error("Сначала войди в NEXORA.");
+  const token = githubToken();
+  if (!token) throw new Error("GitHub не подключён в этой сессии. Нажми «Подключить GitHub».");
+  const headers = {
+    Authorization: "Bearer " + await activeUser.getIdToken(),
+    "X-GitHub-Token": token
+  };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (file) headers["Content-Type"] = "application/octet-stream";
+  const response = await fetch(API_URL + path, {
+    method, headers, body: file || (body === undefined ? undefined : JSON.stringify(body)),
+    cache: "no-store", credentials: "omit"
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Запрос к NEXORA API завершился ошибкой (" + response.status + ").");
+  return data;
+}
+function renderControls() {
+  const hasRepo = Boolean(activeUser && repositorySelect.value);
+  saveButton.disabled = !hasRepo;
+  addButton.disabled = !hasRepo;
+  updateBuildControls();
+}
+function updateBuildControls() {
+  const file = buildFileInput.files?.[0];
+  const ready = Boolean(activeUser && githubToken() && repositorySelect.value && file && nameInput.value.trim() && versionInput.value.trim());
+  buildUploadButton.disabled = !ready;
+  buildFileInfo.textContent = file ? file.name + " · " + (file.size / 1024 / 1024).toFixed(1) + " МБ" : "Файл не выбран";
 }
 async function loadRepositories() {
-  if (!activeUser) return false;
-  setAppStatus("Проверяем доступные репозитории…");
   try {
-    const response = await callFunction("listGitHubAppRepositories");
-    const repositories = response.data.repositories || [];
+    setStatus("Загружаем репозитории GitHub…");
+    const data = await apiRequest("/github/repositories");
+    repositories = data.repositories || [];
     repositorySelect.replaceChildren();
     const placeholder = document.createElement("option");
     placeholder.value = "";
-    placeholder.textContent = repositories.length ? t("Выбери репозиторий") : t("Нет доступных репозиториев");
+    placeholder.textContent = repositories.length ? t("Выбери репозиторий") : t("Репозитории не найдены");
     repositorySelect.append(placeholder);
-    for (const repository of repositories) {
+    for (const repo of repositories) {
       const option = document.createElement("option");
-      option.value = repository.fullName;
-      option.textContent = repository.fullName + (repository.private ? " · private" : "");
+      option.value = repo.fullName;
+      option.textContent = repo.fullName + (repo.private ? " · private" : "");
       repositorySelect.append(option);
     }
     repositorySelect.disabled = repositories.length === 0;
-    repositoriesLoaded = true;
-    setAppStatus(repositories.length
-      ? "GitHub App подключён."
-      : "GitHub App подключён, но доступных репозиториев нет.", repositories.length ? "connected" : "warning");
-    saveButton.disabled = !repositorySelect.value;
-    return true;
+    setStatus("GitHub подключён: " + data.account + ". Репозиториев: " + repositories.length + ".", "connected");
+    renderControls();
   } catch (error) {
-    repositorySelect.replaceChildren();
-    const option = document.createElement("option");
-    option.value = "";
-    option.textContent = t("Сначала подключи GitHub App");
-    repositorySelect.append(option);
     repositorySelect.disabled = true;
-    repositoriesLoaded = false;
-    const message = callableError(error);
-    setAppStatus(message, "warning");
-    return false;
+    setStatus(error.message, "warning");
+    renderControls();
   }
 }
-
-async function startGitHubAppInstall() {
+async function connectGitHub() {
   if (!activeUser) return;
-  appInstallButton.disabled = true;
-  setAppStatus("Готовим безопасное подключение GitHub App…");
+  connectButton.disabled = true;
+  setStatus("Открываем безопасную авторизацию GitHub…");
   try {
-    const response = await callFunction("createGitHubAppInstallUrl");
-    if (!response.data?.url) throw new Error("Сервер не вернул ссылку установки.");
-    window.location.assign(response.data.url);
+    const provider = new GithubAuthProvider();
+    provider.addScope("repo");
+    provider.addScope("read:user");
+    provider.addScope("user:email");
+    const result = providerLinked(activeUser)
+      ? await reauthenticateWithPopup(activeUser, provider)
+      : await linkWithPopup(activeUser, provider);
+    activeUser = result.user;
+    const credential = GithubAuthProvider.credentialFromResult(result);
+    if (!credential?.accessToken) throw new Error("GitHub не вернул OAuth-токен. Проверь настройки GitHub provider в Firebase.");
+    sessionStorage.setItem("nexoraGithubOAuthToken", credential.accessToken);
+    await loadRepositories();
   } catch (error) {
-    setAppStatus(callableError(error), "error");
-    appInstallButton.disabled = false;
+    console.error("NEXORA GitHub OAuth failed:", error);
+    const message = error.code === "auth/operation-not-allowed"
+      ? "GitHub provider не включён в Firebase Authentication."
+      : error.code === "auth/unauthorized-domain"
+        ? "Добавь nyawkz.github.io в Authorized domains Firebase."
+        : error.code === "auth/popup-closed-by-user"
+          ? "Окно авторизации закрыто."
+          : error.code === "auth/provider-already-linked"
+            ? "GitHub уже привязан. Повтори подключение, чтобы выдать разрешение repo."
+            : error.message || "Не удалось подключить GitHub.";
+    setStatus(message, "error");
+  } finally {
+    connectButton.disabled = false;
   }
 }
-
-appInstallButton.addEventListener("click", startGitHubAppInstall);
-
-repositorySelect.addEventListener("change", () => {
-  saveButton.disabled = !activeUser || !repositorySelect.value;
-  updateBuildControls();
-});
-for (const input of [nameInput, versionInput]) input.addEventListener("input", updateBuildControls);
+connectButton.addEventListener("click", connectGitHub);
+repositorySelect.addEventListener("change", renderControls);
+for (const input of [nameInput, versionInput, launchInput]) input.addEventListener("input", renderControls);
 buildFileInput.addEventListener("change", updateBuildControls);
+
+saveButton.addEventListener("click", async () => {
+  if (!activeUser || !repositorySelect.value) return;
+  saveButton.disabled = true;
+  saveButton.textContent = t("Сохраняем…");
+  try {
+    const result = await apiRequest("/github/game-metadata", {
+      method: "POST",
+      body: {
+        repository: repositorySelect.value,
+        name: nameInput.value.trim(),
+        description: descriptionInput.value.trim(),
+        genre: genreInput.value.trim(),
+        version: versionInput.value.trim(),
+        launchUrl: launchInput.value.trim()
+      }
+    });
+    setStatus("Metadata сохранена в " + result.path + ".", "connected", result.commitUrl);
+  } catch (error) {
+    setStatus(error.message, "error");
+  } finally {
+    saveButton.textContent = t("Сохранить Metadata");
+    renderControls();
+  }
+});
+
+addButton.addEventListener("click", async () => {
+  if (!activeUser || !repositorySelect.value) return;
+  addButton.disabled = true;
+  addButton.textContent = t("Импортируем…");
+  try {
+    const data = await apiRequest("/github/game?repository=" + encodeURIComponent(repositorySelect.value));
+    const game = data.metadata;
+    if (!game.launchUrl) throw new Error("В Metadata не указана launchUrl. Добавь HTTPS-ссылку на веб-сборку игры.");
+    const id = "github-" + btoa(data.repository).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+    await setDoc(doc(db, "users", activeUser.uid, "library", id), {
+      title: game.name || data.repository.split("/").pop(),
+      developer: data.repository.split("/")[0],
+      version: game.version || "1.0.0",
+      installedVersion: game.version || "1.0.0",
+      latestVersion: game.version || "1.0.0",
+      launchUrl: game.launchUrl,
+      sourceRepository: data.repository,
+      description: game.description || "",
+      genre: game.genre || "",
+      acquiredAt: serverTimestamp(),
+      importedAt: serverTimestamp()
+    }, { merge: true });
+    setStatus("Игра добавлена в твою библиотеку NEXORA.", "connected");
+    addButton.textContent = t("Добавлено в NEXORA");
+  } catch (error) {
+    setStatus(error.message, "error");
+    addButton.textContent = t("Добавить в NEXORA");
+    renderControls();
+  }
+});
 
 buildUploadButton.addEventListener("click", async () => {
   const file = buildFileInput.files?.[0];
   if (!activeUser || !repositorySelect.value || !file) return;
-  if (file.size <= 0 || file.size > MAX_BUILD_BYTES) {
-    setBuildStatus("Файл пустой или превышает лимит 250 МБ.", "error");
-    return;
-  }
-  if (!/\.(zip|7z|exe|msi|apk|dmg|tar\.gz)$/i.test(file.name)) {
-    setBuildStatus("Формат не поддерживается. Используй ZIP, 7Z, EXE, MSI, APK, DMG или TAR.GZ.", "error");
-    return;
-  }
+  if (file.size <= 0 || file.size > MAX_BUILD_BYTES) return setBuildStatus("Файл пустой или превышает лимит 250 МБ.", "error");
+  if (!/\\.(zip|7z|exe|msi|apk|dmg|tar\\.gz)$/i.test(file.name)) return setBuildStatus("Формат файла не поддерживается.", "error");
   const params = new URLSearchParams({
-    repository: repositorySelect.value,
-    name: nameInput.value.trim(),
-    version: versionInput.value.trim(),
-    filename: file.name
+    repository: repositorySelect.value, name: nameInput.value.trim(),
+    version: versionInput.value.trim(), filename: file.name
   });
   buildUploadButton.disabled = true;
   buildUploadButton.textContent = t("Загружаем…");
-  setBuildStatus("Загружаем сборку в защищённое хранилище NEXORA. Не закрывай страницу…");
+  setBuildStatus("Публикуем сборку…");
   try {
-    const headers = {
-      Authorization: "Bearer " + await activeUser.getIdToken(),
-      "Content-Type": "application/octet-stream"
-    };
-    const connection = localStorage.getItem("nexoraGithubAppConnection");
-    if (connection) headers["X-Nexora-Connection"] = connection;
-    const response = await fetch(API_URL + "/github/game-build?" + params.toString(), {
-      method: "POST", headers, body: file, cache: "no-store", credentials: "omit"
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const code = response.status === 401 ? "unauthenticated" : response.status === 412 ? "failed-precondition" : response.status === 403 ? "permission-denied" : "internal";
-      throw Object.assign(new Error(data.error || "Не удалось опубликовать сборку."), { code });
-    }
-    setBuildStatus("Сборка " + data.version + " опубликована. Ссылка сохранена в " + data.manifestPath + ".", "connected", [
+    const data = await apiRequest("/github/game-build?" + params.toString(), { method: "POST", file });
+    setBuildStatus("Сборка " + data.version + " опубликована. Manifest обновлён.", "connected", [
       { url: data.downloadUrl, label: "Скачать сборку" },
       { url: data.commitUrl, label: "Открыть коммит" }
     ]);
     buildFileInput.value = "";
-    updateBuildControls();
   } catch (error) {
-    setBuildStatus(callableError(error), "error");
+    setBuildStatus(error.message, "error");
   } finally {
     buildUploadButton.textContent = t("Загрузить и опубликовать");
     updateBuildControls();
   }
 });
 
-saveButton.addEventListener("click", async () => {
-  if (!activeUser || !repositorySelect.value) return;
-  saveButton.disabled = true;
-  saveButton.textContent = t("Сохраняем…");
-  setAppStatus("Проверяем репозиторий и сохраняем метаданные…");
-  try {
-    const response = await callFunction("saveGitHubGameMetadata", {
-      repository: repositorySelect.value,
-      name: nameInput.value,
-      description: descriptionInput.value,
-      genre: genreInput.value,
-      version: versionInput.value
-    });
-    setAppStatus("Метаданные сохранены. Коммит создан.", "connected", response.data.commitUrl);
-  } catch (error) {
-    setAppStatus(callableError(error), "error");
-  } finally {
-    saveButton.textContent = t("Сохранить в GitHub");
-    saveButton.disabled = !repositorySelect.value;
-  }
-});
-
-let desktopHandoffError = "";
-const pageParams = new URLSearchParams(window.location.search);
-const autoConnectGitHubApp = pageParams.get("connect") === "github-app";
-
-if (pageParams.has("desktop_login")) {
-  const code = pageParams.get("desktop_login") || "";
-  try {
-    setAppStatus("Подключаем сайт к аккаунту NEXORA из приложения…");
-    const response = await callFunction("exchangeDesktopLoginHandoff", { code });
-    if (!response.data?.customToken) throw new Error("Сервер не вернул токен входа.");
-    await signInWithCustomToken(auth, response.data.customToken);
-    pageParams.delete("desktop_login");
-    const nextUrl = pageParams.toString()
-      ? window.location.pathname + "?" + pageParams.toString()
-      : window.location.pathname;
-    history.replaceState({}, "", nextUrl);
-  } catch (error) {
-    desktopHandoffError = callableError(error);
-    setAppStatus(desktopHandoffError, "error");
-  }
-}
-
+repositorySelect.disabled = true;
 onAuthStateChanged(auth, async user => {
   activeUser = user;
-  renderGitHub(user);
-  if (user) {
-    const connected = await loadRepositories();
-    if (autoConnectGitHubApp) {
-      pageParams.delete("connect");
-      const nextUrl = pageParams.toString()
-        ? window.location.pathname + "?" + pageParams.toString()
-        : window.location.pathname;
-      history.replaceState({}, "", nextUrl);
-      if (!connected) await startGitHubAppInstall();
-    }
-  } else {
+  connectButton.disabled = !user;
+  if (!user) {
+    sessionStorage.removeItem("nexoraGithubOAuthToken");
+    setStatus("Сначала войди в аккаунт NEXORA.", "warning");
     repositorySelect.disabled = true;
-    if (!desktopHandoffError)
-      setAppStatus("Войди в NEXORA, чтобы подключить GitHub App.", "warning");
+    renderControls();
+    return;
   }
+  if (githubToken()) await loadRepositories();
+  else setStatus(providerLinked(user)
+    ? "Нажми «Подключить GitHub», чтобы выдать доступ к репозиториям."
+    : "Подключи GitHub, чтобы выбрать репозитории.", "warning");
+  renderControls();
 });
