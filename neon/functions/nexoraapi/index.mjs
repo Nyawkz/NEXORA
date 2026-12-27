@@ -319,8 +319,8 @@ function publicBuildUrl(objectKey) {
 async function publishBuild(request) {
   const user = await requireUser(request);
   if (!user) return json({ error: "Сначала войди в NEXORA." }, 401);
-  const connection = verifyConnection(request, user.uid);
-  if (!connection) return json({ error: "Сначала подключи GitHub App." }, 412);
+  const github = await userGitHubToken(request);
+  if (!github) return json({ error: "Подключи GitHub заново: OAuth-токен отсутствует или истёк." }, 401);
   const url = new URL(request.url);
   const fullName = cleanText(url.searchParams.get("repository") || "", 200, "Репозиторий", true);
   const name = cleanText(url.searchParams.get("name") || "", 80, "Название", true);
@@ -334,10 +334,9 @@ async function publishBuild(request) {
   const declaredSize = sizeHeader === null ? null : Number(sizeHeader);
   if (!request.body || (declaredSize !== null && (!Number.isSafeInteger(declaredSize) || declaredSize <= 0))) return json({ error: "Файл пустой или его размер указан неверно." }, 400);
   if (declaredSize !== null && declaredSize > MAX_BUILD_BYTES) return json({ error: "Максимальный размер одной сборки — 250 МБ." }, 413);
-  const token = await installationToken(connection.installationId);
-  const installed = await listInstallationRepositories(token);
-  const repository = installed.find(repo => repo.full_name.toLowerCase() === fullName.toLowerCase());
-  if (!repository) return json({ error: "Этот репозиторий не доступен установленному NEXORA GitHub App." }, 403);
+  const token = github.token;
+  const repository = await accessibleRepository(token, fullName);
+  if (!repository) return json({ error: "Репозиторий недоступен этому GitHub-аккаунту." }, 403);
   const safeOwner = repository.owner.login.toLowerCase();
   const safeRepo = repository.name.toLowerCase();
   const uidHash = crypto.createHash("sha256").update(user.uid).digest("hex").slice(0, 16);
