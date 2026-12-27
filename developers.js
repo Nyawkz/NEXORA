@@ -117,6 +117,7 @@ async function connectGitHub() {
     const credential = GithubAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) throw new Error("GitHub не вернул OAuth-токен. Проверь настройки GitHub provider в Firebase.");
     sessionStorage.setItem("nexoraGithubOAuthToken", credential.accessToken);
+    window.dispatchEvent(new Event("nexora-github-token-updated"));
     await loadRepositories();
   } catch (error) {
     console.error("NEXORA GitHub OAuth failed:", error);
@@ -135,6 +136,16 @@ async function connectGitHub() {
   }
 }
 connectButton.addEventListener("click", connectGitHub);
+if (new URLSearchParams(window.location.search).get("desktopGithubConnect") === "1") {
+  const waitForUser = () => {
+    if (activeUser) {
+      connectGitHub();
+      return;
+    }
+    window.setTimeout(waitForUser, 250);
+  };
+  waitForUser();
+}
 repositorySelect.addEventListener("change", renderControls);
 for (const input of [nameInput, versionInput, launchInput]) input.addEventListener("input", renderControls);
 buildFileInput.addEventListener("change", updateBuildControls);
