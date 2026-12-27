@@ -1,4 +1,5 @@
 const RELEASES_API = "https://api.github.com/repos/Nyawkz/NEXORA/releases/latest";
+const LATEST_INSTALLER_URL = "https://github.com/Nyawkz/NEXORA/releases/latest/download/Nexora-win-Setup.exe";
 const APP_SCRIPT_URL = document.currentScript?.src || new URL("../app.js", location.href).href;
 const button = document.querySelector("#download-button");
 const subtitle = document.querySelector("#download-subtitle");
@@ -26,20 +27,15 @@ async function resolveLatestBuild() {
     statusLine.classList.add("is-ready");
     statusLine.innerHTML = '<span class="status-dot"></span>Последний установщик доступен для скачивания';
   } catch (error) {
-    button.href = "https://github.com/Nyawkz/NEXORA/releases";
-    button.dataset.ready = "false";
-    subtitle.textContent = "Windows · x64 · Проверить релизы";
+    button.href = LATEST_INSTALLER_URL;
+    button.dataset.ready = "true";
+    subtitle.textContent = "Windows · x64 · Последняя версия";
     statusLine.classList.add("is-error");
     statusLine.textContent = error.message || "Загрузка временно недоступна.";
   }
 }
 
-button.addEventListener("click", event => {
-  if (button.dataset.ready !== "true") {
-    event.preventDefault();
-    window.location.href = "https://github.com/Nyawkz/NEXORA/releases";
-  }
-});
+// The direct latest/download URL works immediately, even before the release API responds.
 
 resolveLatestBuild();
 
