@@ -171,7 +171,7 @@ async function saveMetadata(request) {
   const genre = cleanText(input?.genre || "", 48, "Жанр");
   const version = cleanText(input?.version || "1.0.0", 24, "Версия", true);
   const launchUrl = cleanText(input?.launchUrl || "", 2000, "Ссылка запуска");
-  if (launchUrl && !/^https:\/\/i.test(launchUrl)) return json({ error: "Ссылка запуска должна начинаться с https://." }, 400);
+  if (launchUrl && !/^https:\/\//i.test(launchUrl)) return json({ error: "Ссылка запуска должна начинаться с https://." }, 400);
   const path = ".nexora/game.json";
   const apiPath = "/repos/" + fullName.split("/").map(encodeURIComponent).join("/") + "/contents/" + path.split("/").map(encodeURIComponent).join("/");
   let existingSha;
