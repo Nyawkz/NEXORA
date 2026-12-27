@@ -1,37 +1,11 @@
 import crypto from "node:crypto";
 
 const PROJECT_ID = "nexora-15a7f";
-const SITE_URL = "https://nyawkz.github.io/NEXORA/developers/";
-const APP_ID = process.env.GITHUB_APP_ID;
-const APP_PRIVATE_KEY = process.env.GITHUB_APP_PRIVATE_KEY?.replace(/\\n/g, "\n");
-const APP_SLUG = process.env.GITHUB_APP_SLUG;
-const SIGNING_SECRET = process.env.NEXORA_SIGNING_SECRET;
 const ALLOWED_ORIGIN = "https://nyawkz.github.io";
 let firebaseCerts = { expiresAt: 0, certs: null };
 
 function json(body, status = 200, headers = {}) {
   return Response.json(body, { status, headers });
-}
-function base64url(value) { return Buffer.from(value).toString("base64url"); }
-function decodeJson(value) { return JSON.parse(Buffer.from(value, "base64url").toString("utf8")); }
-function hmac(value) {
-  if (!SIGNING_SECRET || SIGNING_SECRET.length < 48) throw new Error("NEXORA_SIGNING_SECRET is not configured");
-  return crypto.createHmac("sha256", SIGNING_SECRET).update(value).digest("base64url");
-}
-function signPayload(payload) {
-  const body = base64url(JSON.stringify(payload));
-  return body + "." + hmac(body);
-}
-function verifyPayload(token) {
-  if (typeof token !== "string" || token.length > 4096) return null;
-  const [body, signature, extra] = token.split(".");
-  if (!body || !signature || extra !== undefined) return null;
-  const supplied = Buffer.from(signature);
-  const expected = Buffer.from(hmac(body));
-  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) return null;
-  const payload = decodeJson(body);
-  if (!payload || !Number.isInteger(payload.exp) || payload.exp <= Math.floor(Date.now() / 1000)) return null;
-  return payload;
 }
 async function getFirebaseCerts() {
   if (firebaseCerts.certs && firebaseCerts.expiresAt > Date.now()) return firebaseCerts.certs;
@@ -74,21 +48,6 @@ async function requireUser(request) {
     console.error("Firebase token verification failed:", error?.message || error);
     return null;
   }
-}
-function requireSecrets() {
-  if (!APP_ID || !APP_PRIVATE_KEY || !APP_SLUG) throw new Error("GitHub App secrets are not configured");
-  if (!SIGNING_SECRET || SIGNING_SECRET.length < 48) throw new Error("NEXORA_SIGNING_SECRET is not configured");
-}
-function createAppJwt() {
-  requireSecrets();
-  const now = Math.floor(Date.now() / 1000);
-  const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const payload = base64url(JSON.stringify({ iat: now - 60, exp: now + 540, iss: APP_ID }));
-  const unsigned = header + "." + payload;
-  const signer = crypto.createSign("RSA-SHA256");
-  signer.update(unsigned);
-  signer.end();
-  return unsigned + "." + signer.sign(APP_PRIVATE_KEY).toString("base64url");
 }
 async function githubRequest(path, { token, method = "GET", body } = {}) {
   const response = await fetch("https://api.github.com" + path, {
@@ -155,46 +114,6 @@ function cleanText(value, max, field, required = false) {
   if (required && !result) throw Object.assign(new Error("Заполни поле «" + field + "»."), { status: 400 });
   if (result.length > max) throw Object.assign(new Error("Поле «" + field + "» слишком длинное."), { status: 400 });
   return result;
-}
-async function installUrl(request) {
-  const user = await requireUser(request);
-  if (!user) return json({ error: "Сначала войди в NEXORA." }, 401);
-  requireSecrets();
-  const input = await request.json().catch(() => ({}));
-  const desktop = input?.source === "desktop";
-  const state = signPayload({
-    uid: user.uid,
-    desktop,
-    exp: Math.floor(Date.now() / 1000) + 600,
-    nonce: crypto.randomBytes(24).toString("base64url")
-  });
-  return json({ url: "https://github.com/apps/" + encodeURIComponent(APP_SLUG) + "/installations/new?state=" + encodeURIComponent(state) });
-}
-async function setupCallback(url) {
-  const state = verifyPayload(url.searchParams.get("state") || "");
-  const installationId = Number(url.searchParams.get("installation_id"));
-  const action = url.searchParams.get("setup_action") || "";
-  const fail = code => Response.redirect(SITE_URL + "#" + new URLSearchParams({ github_app: code }).toString(), 302);
-  if (!state?.uid || !["install", "update"].includes(action) || !Number.isSafeInteger(installationId) || installationId <= 0) return fail("invalid");
-  try {
-    requireSecrets();
-    const installation = await githubRequest("/app/installations/" + installationId, { token: createAppJwt() });
-    const connection = signPayload({
-      uid: state.uid,
-      installationId,
-      accountLogin: installation.account?.login || "",
-      accountType: installation.account?.type || "",
-      exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 90
-    });
-    if (state.desktop === true) {
-      return Response.redirect("http://127.0.0.1:43821/github-app-callback?connection=" + encodeURIComponent(connection), 302);
-    }
-    const params = new URLSearchParams({ github_app: "connected", connection });
-    return Response.redirect(SITE_URL + "#" + params.toString(), 302);
-  } catch (error) {
-    console.error("GitHub App setup callback failed:", error?.message || error);
-    return fail("setup_failed");
-  }
 }
 async function repositories(request) {
   const user = await requireUser(request);
@@ -410,11 +329,9 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     try {
       if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, service: "nexoraapi" }, 200, headers);
-      if (request.method === "GET" && url.pathname === "/github/setup") return setupCallback(url);
       if (origin && origin !== ALLOWED_ORIGIN) return json({ error: "Origin not allowed." }, 403);
       let response;
-      if (request.method === "POST" && url.pathname === "/github/install-url") response = await installUrl(request);
-      else if (request.method === "GET" && url.pathname === "/github/repositories") response = await repositories(request);
+      if (request.method === "GET" && url.pathname === "/github/repositories") response = await repositories(request);
       else if (request.method === "GET" && url.pathname === "/github/game") response = await readGameManifest(request);
       else if (request.method === "POST" && url.pathname === "/github/game-metadata") response = await saveMetadata(request);
       else if (request.method === "POST" && url.pathname === "/github/game-build") response = await publishBuild(request);
