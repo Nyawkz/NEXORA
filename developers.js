@@ -1,4 +1,4 @@
-import { onAuthStateChanged, GithubAuthProvider, linkWithPopup, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import { onAuthStateChanged, GithubAuthProvider, linkWithPopup, reauthenticateWithPopup, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { auth, db } from "./firebase-client.js";
 
 const connectButton = document.querySelector("#github-connect");
@@ -17,6 +17,56 @@ const buildUploadButton = document.querySelector("#github-build-upload");
 const buildStatus = document.querySelector("#github-build-status");
 const MAX_BUILD_BYTES = 250 * 1024 * 1024;
 const API_URL = "https://br-mute-wave-bhishee2-nexoraapi.compute.c-10.eu-central-1.aws.neon.tech";
+const DESKTOP_BRIDGE = "http://127.0.0.1:43821";
+const desktopGithubConnect = new URLSearchParams(window.location.search).get("desktopGithubConnect") === "1";
+
+async function syncDesktopSessionToWindows(user, githubAccessToken) {
+  const refreshToken = user.stsTokenManager?.refreshToken || user._delegate?.stsTokenManager?.refreshToken;
+  if (!refreshToken) throw new Error("Не удалось получить Firebase refresh token для Windows-приложения.");
+  let sessionId = sessionStorage.getItem("nexoraDesktopSessionId");
+  if (!sessionId) {
+    sessionId = crypto.randomUUID();
+    sessionStorage.setItem("nexoraDesktopSessionId", sessionId);
+  }
+  const challengeResponse = await fetch(DESKTOP_BRIDGE + "/challenge", {
+    method: "GET", mode: "cors", cache: "no-store", credentials: "omit"
+  });
+  if (!challengeResponse.ok) throw new Error("NEXORA для Windows не запущена или недоступна.");
+  const challengeData = await challengeResponse.json();
+  if (!challengeData.challenge) throw new Error("Не удалось открыть защищённый канал к Windows-приложению.");
+  const response = await fetch(DESKTOP_BRIDGE + "/auth", {
+    method: "POST", mode: "cors", cache: "no-store", credentials: "omit",
+    headers: { "Content-Type": "application/json", "X-Nexora-Challenge": challengeData.challenge },
+    body: JSON.stringify({ refreshToken, sessionId, githubToken: githubAccessToken })
+  });
+  if (!response.ok) throw new Error("Windows-приложение отклонило передачу авторизации (" + response.status + ").");
+}
+
+async function consumeDesktopLoginHandoff() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("desktop_login");
+  if (!code) return;
+  try {
+    setStatus("Подключаем аккаунт NEXORA к Windows-приложению…");
+    const response = await fetch("https://europe-west1-nexora-15a7f.cloudfunctions.net/exchangeDesktopLoginHandoff", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ data: { code } }),
+      cache: "no-store", credentials: "omit"
+    });
+    const payload = await response.json().catch(() => ({}));
+    const customToken = payload.result?.customToken || payload.data?.customToken;
+    if (!response.ok || !customToken)
+      throw new Error(payload.error?.message || "Одноразовая ссылка входа истекла. Повтори подключение из приложения.");
+    await signInWithCustomToken(auth, customToken);
+    params.delete("desktop_login");
+    window.history.replaceState({}, document.title,
+      window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash);
+  } catch (error) {
+    setStatus("Не удалось синхронизировать аккаунт: " + (error.message || ""), "error");
+  }
+}
+void consumeDesktopLoginHandoff();
 let activeUser = null;
 let repositories = [];
 
@@ -118,6 +168,13 @@ async function connectGitHub() {
     if (!credential?.accessToken) throw new Error("GitHub не вернул OAuth-токен. Проверь настройки GitHub provider в Firebase.");
     sessionStorage.setItem("nexoraGithubOAuthToken", credential.accessToken);
     window.dispatchEvent(new Event("nexora-github-token-updated"));
+    if (desktopGithubConnect) {
+      setStatus("Передаём авторизацию в NEXORA для Windows…");
+      await syncDesktopSessionToWindows(activeUser, credential.accessToken);
+      setStatus("GitHub подключён. Возвращайся в приложение NEXORA для Windows.", "connected");
+      window.setTimeout(() => window.close(), 900);
+      return;
+    }
     await loadRepositories();
   } catch (error) {
     console.error("NEXORA GitHub OAuth failed:", error);
@@ -136,13 +193,7 @@ async function connectGitHub() {
   }
 }
 connectButton.addEventListener("click", connectGitHub);
-const desktopGithubConnect = new URLSearchParams(window.location.search).get("desktopGithubConnect") === "1";
 if (desktopGithubConnect) {
-  window.addEventListener("nexora-desktop-session-synced", event => {
-    if (!event.detail?.githubConnected) return;
-    setStatus("GitHub подключён. Возвращайся в приложение NEXORA для Windows.", "connected");
-    window.setTimeout(() => window.close(), 900);
-  });
   const waitForUser = () => {
     if (activeUser) {
       connectGitHub();
