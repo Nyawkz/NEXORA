@@ -32,7 +32,7 @@
       <p>NEXORA использует OAuth-доступ твоего GitHub-аккаунта. Для приватных репозиториев потребуется разрешение repo.</p>
       <button id="github-app-install" class="account-button github-connect-button" type="button" disabled><img src="../assets/github-mark.svg" alt=""><span>Подключить GitHub</span></button>
     </div>
-    <div id="github-app-status" class="integration-status" role="status" aria-live="polite">Проверяем подключение GitHub App…</div>
+    <div id="github-app-status" class="integration-status" role="status" aria-live="polite">Войди через GitHub, чтобы загрузить список репозиториев.</div>
     <div class="github-game-editor">
       <label class="github-field"><span>Репозиторий</span><select id="github-repository" disabled><option value="">Сначала подключи GitHub</option></select></label>
       <div class="github-game-fields">
@@ -51,9 +51,9 @@
     </div>
   </section>
   <section class="developer-roadmap">
-    <article><span>01</span><h3>Метаданные проекта</h3><p>Название, описание, жанр и версия игры сохраняются в репозитории через GitHub App.</p></article>
-    <article><span>02</span><h3>Сборка игры</h3><p>Подготовка полного игрового пакета со всеми зависимостями и ресурсами.</p></article>
-    <article><span>03</span><h3>Публикация</h3><p>Загружай ZIP и установщики, храни версии и получай прямые ссылки на скачивание.</p></article>
+    <article><span>01</span><h3>Метаданные проекта</h3><p>Название, описание, жанр, версия и ссылка запуска сохраняются в репозитории через GitHub OAuth.</p></article>
+    <article><span>02</span><h3>Сборка игры</h3><p>Подготовь веб-сборку и укажи её HTTPS-адрес в Metadata.</p></article>
+    <article><span>03</span><h3>Публикация</h3><p>Публикуй сборки, а NEXORA сверит версию с установленной игрой и предложит обновление.</p></article>
   </section>
 </main>
 <footer class="site-footer"><span>© 2026 NEXORA</span><span>Developer Space</span><a href="https://github.com/Nyawkz/NEXORA" target="_blank" rel="noreferrer">GitHub ↗</a></footer>
