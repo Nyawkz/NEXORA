@@ -135,14 +135,16 @@ async function signOutDesktopSession() {
 function githubIdentity(user) { return user?.providerData?.find(item => item.providerId === "github.com") || null; }
 
 async function processDesktopGithubRedirect() {
-  if (githubRedirectHandled) return false;
+  if (githubRedirectHandled) return true;
   await githubRedirectResultPromise;
   githubRedirectHandled = true;
 
+  const hadPendingRedirect = sessionStorage.getItem(githubRedirectPendingKey) === "1";
   if (githubRedirectError) {
     sessionStorage.removeItem(githubRedirectPendingKey);
     if (accountGithubStatus) accountGithubStatus.textContent = firebaseError(githubRedirectError);
-    return false;
+    // A failed redirect is a completed attempt. Never automatically start it again.
+    return hadPendingRedirect;
   }
 
   if (githubRedirectResult) {
@@ -163,9 +165,10 @@ async function processDesktopGithubRedirect() {
     }
   }
 
-  if (sessionStorage.getItem(githubRedirectPendingKey) === "1") {
+  if (hadPendingRedirect) {
     sessionStorage.removeItem(githubRedirectPendingKey);
-    if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub не вернул результат авторизации. Попробуй ещё раз.");
+    if (accountGithubStatus) accountGithubStatus.textContent = t("GitHub не вернул результат авторизации. Автоповтор отключён — нажми кнопку подключения вручную.");
+    return true;
   }
   return false;
 }
@@ -173,7 +176,12 @@ async function processDesktopGithubRedirect() {
 async function startDesktopGithubAuthorization(user) {
   if (!desktopEmbedded || !desktopConnectRequested || !user || githubRedirectStarted) return;
   await githubRedirectResultPromise;
-  if (await processDesktopGithubRedirect()) return;
+  // processDesktopGithubRedirect returns true for both success and a completed
+  // failed attempt. This prevents a redirect-to-site-to-GitHub infinite loop.
+  if (await processDesktopGithubRedirect()) {
+    if (accountGithub) accountGithub.hidden = false;
+    return;
+  }
   if (githubRedirectError || sessionStorage.getItem(githubRedirectPendingKey) === "1") return;
 
   const expectedUid = new URLSearchParams(window.location.search).get("desktop_uid");
