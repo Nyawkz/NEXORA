@@ -415,6 +415,7 @@ export default {
       let response;
       if (request.method === "POST" && url.pathname === "/github/install-url") response = await installUrl(request);
       else if (request.method === "GET" && url.pathname === "/github/repositories") response = await repositories(request);
+      else if (request.method === "GET" && url.pathname === "/github/game") response = await readGameManifest(request);
       else if (request.method === "POST" && url.pathname === "/github/game-metadata") response = await saveMetadata(request);
       else if (request.method === "POST" && url.pathname === "/github/game-build") response = await publishBuild(request);
       else return json({ error: "Not found." }, 404, headers);
