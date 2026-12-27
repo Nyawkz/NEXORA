@@ -25,23 +25,23 @@
   </section>
   <section class="developer-project-section github-app-panel">
     <div class="developer-section-heading">
-      <div><span class="developer-kicker">REPOSITORY ACCESS</span><h2>Управление игрой через GitHub</h2><p>Подключи GitHub App, выбери репозиторий и редактируй данные игры прямо здесь. NEXORA сама создаст коммит.</p></div>
+      <div><span class="developer-kicker">REPOSITORY ACCESS</span><h2>Управление игрой через GitHub</h2><p>Войди через GitHub, выбери репозиторий и добавь игру в библиотеку NEXORA. Установка GitHub App не требуется.</p></div>
       <span class="coming-soon-label">SOURCE + BUILDS</span>
     </div>
     <div class="github-app-connect-row">
-      <p>Доступ выдаётся только к выбранным тобой репозиториям. Отдельная авторизация GitHub не требуется: NEXORA получает доступ только через GitHub App.</p>
-      <button id="github-app-install" class="account-button github-connect-button" type="button" disabled><img src="../assets/github-mark.svg" alt=""><span>Подключить GitHub App</span></button>
+      <p>NEXORA использует OAuth-доступ твоего GitHub-аккаунта. Для приватных репозиториев потребуется разрешение repo.</p>
+      <button id="github-app-install" class="account-button github-connect-button" type="button" disabled><img src="../assets/github-mark.svg" alt=""><span>Подключить GitHub</span></button>
     </div>
     <div id="github-app-status" class="integration-status" role="status" aria-live="polite">Проверяем подключение GitHub App…</div>
     <div class="github-game-editor">
-      <label class="github-field"><span>Репозиторий</span><select id="github-repository" disabled><option value="">Сначала подключи GitHub App</option></select></label>
+      <label class="github-field"><span>Репозиторий</span><select id="github-repository" disabled><option value="">Сначала подключи GitHub</option></select></label>
       <div class="github-game-fields">
         <label class="github-field"><span>Название игры</span><input id="github-game-name" type="text" maxlength="80" placeholder="Например, Starfall" autocomplete="off"></label>
         <label class="github-field"><span>Жанр</span><input id="github-game-genre" type="text" maxlength="48" placeholder="Adventure" autocomplete="off"></label>
         <label class="github-field"><span>Версия</span><input id="github-game-version" type="text" maxlength="24" value="1.0.0" autocomplete="off"></label>
-        <label class="github-field github-field-wide"><span>Описание</span><textarea id="github-game-description" rows="4" maxlength="1000" placeholder="Расскажи, что представляет собой игра…"></textarea></label>
+        <label class="github-field github-field-wide"><span>Описание</span><textarea id="github-game-description" rows="4" maxlength="1000" placeholder="Расскажи, что представляет собой игра…"></textarea></label><label class="github-field github-field-wide"><span>Ссылка запуска игры (HTTPS)</span><input id="github-game-launch-url" type="url" maxlength="2000" placeholder="https://username.github.io/game/"></label>
       </div>
-      <div class="github-game-save-row"><span>Сохранение создаёт или обновляет файл <code>.nexora/game.json</code> в выбранном репозитории.</span><button id="github-game-save" class="account-button" type="button" disabled>Сохранить в GitHub</button></div>
+      <div class="github-game-save-row"><span>Сохранение создаёт или обновляет <code>.nexora/game.json</code>. Кнопка ниже импортирует игру в твою библиотеку.</span><div class="github-game-actions"><button id="github-game-save" class="account-button" type="button" disabled>Сохранить Metadata</button><button id="github-game-add" class="account-button secondary" type="button" disabled>Добавить в NEXORA</button></div></div>
       <section class="github-build-upload" aria-labelledby="github-build-title">
         <div><span class="developer-kicker">BUILD DISTRIBUTION</span><h3 id="github-build-title">Загрузка игровой сборки</h3><p>Загрузи готовый архив или установщик. Файл попадёт в NEXORA Object Storage, а ссылка и версия сохранятся в <code>.nexora/releases.json</code>.</p></div>
         <label class="github-field github-build-file"><span>Файл сборки · до 250 МБ</span><input id="github-build-file" type="file" accept=".zip,.7z,.exe,.msi,.apk,.dmg,.tar.gz,application/zip,application/x-7z-compressed,application/octet-stream"></label>
